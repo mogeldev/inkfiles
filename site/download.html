@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download &amp; install &mdash; Inkfiles</title>
+<meta name="description" content="Install Inkfiles on an Android 4.4 e-reader: which APK to take, how to side-load it, and how to check the download.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Cpath d='M4 9h9l3 4h12v12H4z' fill='%23000'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="mark" href="index.html" aria-label="Inkfiles, home"><i></i><i></i><i></i></a>
+    <nav><a href="index.html">Back</a></nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="band">
+    <div class="wrap">
+      <h1>Download</h1>
+      <p class="lede">
+        One APK. Take the release build unless you are testing, and stay with the one you
+        picked: Android refuses to install an update signed with a different key. This is
+        version 1.0.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">Signed with</th><th scope="col">Use it for</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>inkfiles-release.apk</code></td>
+              <td>1,292&nbsp;KiB</td>
+              <td>the project's own key</td>
+              <td>normal use; updates install over it</td>
+            </tr>
+            <tr>
+              <td><code>inkfiles-debug.apk</code></td>
+              <td>1,296&nbsp;KiB</td>
+              <td>the public Android debug key</td>
+              <td>testing only; never distribute it</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">
+        Both are built from the same source. The debug key is published with the Android SDK,
+        so anyone could sign an update for this app with it &mdash; that is why the release key
+        exists.
+      </p>
+    </div>
+  </section>
+
+  <section class="band band--rule" id="install">
+    <div class="wrap">
+      <h2>Installing</h2>
+      <ol class="steps">
+        <li><b>Get the APK onto the device.</b> USB, a card reader, or <code>adb push</code>.</li>
+        <li><b>Allow unknown sources.</b> <em>Settings &rarr; Security &rarr; Unknown sources</em>.</li>
+        <li><b>Open the file</b> in the device's own file browser and confirm the prompt.</li>
+        <li><b>Add your server.</b> Tap <em>Add server</em> at the bottom of the location list, enter the WebDAV address, press <em>Test</em>, save.</li>
+      </ol>
+      <p>With a cable, an upgrade in place is:</p>
+<pre><code>adb install -r inkfiles-release.apk</code></pre>
+      <p class="note">
+        <b>Test</b> requests the server's capabilities and the root listing, so a wrong address,
+        a wrong password or a TLS problem is reported before anything is saved.
+      </p>
+    </div>
+  </section>
+
+  <section class="band band--rule">
+    <div class="wrap">
+      <h2>Connecting to a server</h2>
+      <p class="lede">
+        The app needs the address of a WebDAV collection, a user name and a password. That is
+        the whole configuration.
+      </p>
+      <ul class="list">
+        <li><b>The address</b><span>The collection itself, for example <code>https://dav.example.com/files/name</code> &mdash; not the web interface in front of it.</span></li>
+        <li><b>Read-only if you want</b><span>A server can be marked read-only, which hides upload, rename, delete and paste for it.</span></li>
+        <li><b>Certificates</b><span>Self-signed certificates can be accepted per connection, for a NAS reached by name or IP.</span></li>
+        <li><b>HTTPS on KitKat</b><span>The platform's own TLS cannot negotiate with a current server from Android 4.4, so the app carries its own small TLS client.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band band--rule">
+    <div class="wrap">
+      <h2>Checking the download</h2>
+      <p class="lede">
+        SHA-256 of the current build. They change with every build, so a mismatch means a
+        different build, not necessarily a bad one.
+      </p>
+<pre><code><span class="c">release</span>
+BBE3618F9F3ECC6CC093000CF093132785F28E7191E4CBA3F302AB857475D0D6
+
+<span class="c">debug</span>
+36EF407F5F7FC3A60D232DFBA2E1DB755264F9E2A6B6B0204B2C2E3479445182</code></pre>
+    </div>
+  </section>
+
+  <section class="band band--rule">
+    <div class="wrap">
+      <h2>Good to know</h2>
+      <ul class="list">
+        <li><b>Permissions</b><span>Internet, to reach your server. Storage, to read and write files. Nothing else.</span></li>
+        <li><b>&ldquo;App not installed&rdquo;</b><span>Almost always the key change above: uninstall the older copy first, which also clears the saved server list.</span></li>
+        <li><b>Passwords</b><span>Stored as you typed them. On Android 4.4 a plain app has no keystore.</span></li>
+        <li><b>SMB by name</b><span>A share reached by name needs that name to resolve over DNS. NetBIOS naming, which works on a PC, is not available to Android &mdash; use the address if the name will not connect.</span></li>
+        <li><b>Speed</b><span>One connection per request. A large file takes minutes on an e-reader's Wi-Fi.</span></li>
+        <li><b>Between two servers</b><span>A move uses the server's own MOVE within one server. Across two different servers the file travels through the device.</span></li>
+        <li><b>A second reader</b><span>Connections export to a plain text file and import again, so a second device does not have to be typed in by hand. The file carries the passwords in clear text.</span></li>
+        <li><b>Running it</b><span>No background service and no notifications: the app works while it is open.</span></li>
+      </ul>
+      <p class="note">Source, build script and tests are in the repository next to this site.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Inkfiles &mdash; <a href="index.html">back to the start</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

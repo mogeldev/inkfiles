@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <ProgressBar
+        android:id="@+id/viewer_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="true"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/viewer_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/paper_dim"
+        android:ellipsize="middle"
+        android:paddingBottom="6dp"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:paddingTop="6dp"
+        android:singleLine="true"
+        android:textColor="@color/ink_soft"
+        android:textSize="12sp" />
+
+    <FrameLayout
+        android:id="@+id/viewer_content"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <com.dsh.inkfiles.android.ZoomImageView
+            android:id="@+id/viewer_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/title_viewer"
+            android:visibility="gone" />
+
+        <ScrollView
+            android:id="@+id/viewer_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <HorizontalScrollView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/viewer_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="12dp"
+                    android:textColor="@color/ink"
+                    android:textIsSelectable="true"
+                    android:typeface="monospace" />
+            </HorizontalScrollView>
+        </ScrollView>
+
+        <EditText
+            android:id="@+id/viewer_edit"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/white"
+            android:gravity="top|left"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:padding="12dp"
+            android:textColor="@color/ink"
+            android:typeface="monospace"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <Button
+        android:id="@+id/viewer_open_with"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="12dp"
+        android:text="@string/action_open_with"
+        android:visibility="gone" />
+</LinearLayout>

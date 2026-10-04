@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.dsh.inkfiles"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <uses-sdk
+        android:minSdkVersion="19"
+        android:targetSdkVersion="19" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+
+    <!-- allowBackup is off because the saved servers carry their password in plain
+         SharedPreferences (API 19 has no keystore-backed encryption for a plain app), and on
+         API 23+ "allowBackup" would let adb backup or cloud backup take them off the device. -->
+    <application
+        android:name=".InkfilesApp"
+        android:allowBackup="false"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:label="@string/app_name"
+            android:launchMode="singleTop"
+            android:theme="@style/AppTheme.Full">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ConnectActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:label="@string/title_add_server"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ServersActivity"
+            android:label="@string/title_manage_servers" />
+
+        <activity
+            android:name=".ViewerActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:label="@string/title_viewer" />
+
+        <activity
+            android:name=".SettingsActivity"
+            android:label="@string/title_settings" />
+
+        <!-- Not exported: the app hands out one file at a time with
+             FLAG_GRANT_READ_URI_PERMISSION, which is the same arrangement the framework's own
+             FileProvider uses. Any app that receives such a URI can read that one file. -->
+        <provider
+            android:name=".FilesProvider"
+            android:authorities="com.dsh.inkfiles.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

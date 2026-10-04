@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkfiles &mdash; a file manager for old e-readers</title>
+<meta name="description" content="A small file manager for old Android e-readers that browses WebDAV servers and SMB shares: black and white, no animation, full-screen refresh, Android 4.4 and up.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Cpath d='M4 9h9l3 4h12v12H4z' fill='%23000'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="mark" href="index.html" aria-label="Inkfiles, home"><i></i><i></i><i></i></a>
+    <nav><a href="download.html">Download</a></nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="band">
+    <div class="wrap">
+      <h1>Your server, on your reader.</h1>
+      <p class="lede">
+        A file manager for e-readers. It browses a WebDAV server or an SMB share and copies files
+        onto the device. Black and white, no animation, made for a slow screen and an old Android.
+      </p>
+      <p class="actions">
+        <a class="btn" href="download.html">Download &mdash; 1,291&nbsp;KiB</a>
+        <a class="btn btn--quiet" href="download.html#install">How to install</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="band band--rule">
+    <div class="wrap">
+      <h2>Why it exists</h2>
+      <ul class="list">
+        <li><b>E-readers have no good file manager.</b><span>Older ones cannot reach a WebDAV server, or a share on the home network, at all.</span></li>
+        <li><b>E-ink needs its own design.</b><span>Pure black and white, wide spacing, no shadows, no animation.</span></li>
+        <li><b>Old Android needs old code.</b><span>Nothing modern underneath, and HTTPS done in a way KitKat can still speak.</span></li>
+        <li><b>Nothing else.</b><span>No account, no ads, no telemetry, no update check.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band band--rule">
+    <div class="wrap cols">
+      <div>
+        <h2>What it does</h2>
+        <ul class="ticks">
+          <li>Browse, upload, download, rename, delete, new folder</li>
+          <li>Copy and move between server and device</li>
+          <li>WebDAV servers and SMB shares, side by side in one list</li>
+          <li>Download whole folders</li>
+          <li>Read and edit text files, view images</li>
+          <li>Several servers side by side</li>
+          <li>Export and import the server list as a text file</li>
+          <li>Full-screen refresh to clear ghosting</li>
+        </ul>
+      </div>
+      <div>
+        <h2>What it is not</h2>
+        <ul class="ticks ticks--x">
+          <li>No cloud accounts, no sync</li>
+          <li>No SFTP or FTP &mdash; WebDAV and SMB only</li>
+          <li>No keep-alive, so transfers are not the fastest</li>
+          <li>No password encryption: Android 4.4 has no keystore for a plain app</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--rule">
+    <div class="wrap">
+      <h2>How it looks</h2>
+      <p class="lede">
+        Real screenshots from the reader. The layout follows Cx File Explorer, and the screen is
+        monochrome because an e-paper panel has no colour and makes grey out of dots.
+      </p>
+      <div class="shots">
+        <figure>
+          <img src="assets/shot-locations.png" alt="The list of locations, with a ring that shows how full the device is" width="702" height="936">
+          <figcaption>It opens on the places you can browse, under a ring that shows how full the device is.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/shot-selection.png" alt="A folder listing with a checkbox on every row and a copy bar along the bottom" width="702" height="936">
+          <figcaption>Every row carries a checkbox; what the selection can do sits in a bar at the bottom.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/shot-transfer.png" alt="The transfer page, showing from and to, percentage, rate and time remaining" width="702" height="936">
+          <figcaption>A transfer takes the screen and says where it is: from, to, rate, time left.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/shot-menu.png" alt="The overflow menu, a list of actions in a black frame" width="702" height="936">
+          <figcaption>Everything else is one tap away in the menu.</figcaption>
+        </figure>
+      </div>
+      <ul class="ticks">
+        <li>A row above the list names the location that is open; below it the path is a row of
+            tappable parts, with the free space on the right</li>
+        <li><b>Tap</b> opens an entry; <b>tap its box</b> or <b>long-press</b> to tick it. Copy,
+            move, rename, delete and more then appear in a bar at the bottom of the screen</li>
+        <li><b>Copy</b> goes back to the list of locations and keeps a paste bar at the bottom
+            until a target folder is open, so the clipboard survives the walk there</li>
+        <li>A running transfer covers the screen: from and to, percentage, bytes, rate, and the
+            time remaining and elapsed</li>
+        <li>Icons are shapes drawn in code, not a font, so nothing depends on glyph support</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band band--rule">
+    <div class="wrap">
+      <h2>Built for an old device</h2>
+      <p class="lede">
+        Designed against a 2013 e-reader and tested on one: Android 4.4.2, a 1404&times;1872
+        e-ink panel at 300&nbsp;dpi, on a slow CPU and slower Wi-Fi.
+      </p>
+      <ul class="specs">
+        <li><span class="k">Android</span><span>4.4 and newer, no root, no companion app</span></li>
+        <li><span class="k">Size</span><span>1,291&nbsp;KiB, one APK, two bundled libraries (TLS and the SMB client)</span></li>
+        <li><span class="k">Screen</span><span>Black and white only; nothing fades, slides or animates</span></li>
+        <li><span class="k">Transfers</span><span>Copied as a stream, so file size is not limited by memory</span></li>
+        <li><span class="k">Permissions</span><span>Internet for the server, storage for the files</span></li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Inkfiles &mdash; <a href="download.html">download</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

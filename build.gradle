@@ -1,0 +1,32 @@
+// Gradle entry point for Android Studio users.
+//
+// The repository also builds without Gradle at all (see build-app.cmd and README.md), which
+// is what the checked-in dist/*.apk was produced with. This file exists so the project can
+// be opened, debugged and installed from an IDE as well.
+//
+// Toolchain notes:
+//   * AGP 7.4.2 is the newest 7.x line; AGP 8.x requires JDK 17+ and Gradle 8 but refuses
+//     minSdk 19 in some configurations, so 7.4.2 is the safe pick for a KitKat target.
+//   * The dex step needs no desugaring: the sources are plain Java 8 without lambdas in
+//     API-sensitive paths, and minSdk 19 is supported by d8 directly.
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:7.4.2'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.buildDir
+}

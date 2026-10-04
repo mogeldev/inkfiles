@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sizes tuned for e-ink: a stylus or a finger on a slow panel needs bigger targets than a phone,
+  and text has to stay large because the panel has no subpixel rendering.
+-->
+<resources>
+    <!-- The two header rows of the browser, and the contextual bar at the bottom. -->
+    <dimen name="header_height">56dp</dimen>
+    <dimen name="crumb_height">46dp</dimen>
+    <dimen name="action_height">68dp</dimen>
+    <dimen name="action_icon">32dp</dimen>
+
+    <!-- Separators in the breadcrumb. Smaller than the drawn icon so a long path stays narrow. -->
+    <dimen name="crumb_chevron">22dp</dimen>
+    <dimen name="crumb_icon">32dp</dimen>
+    <dimen name="check_size">32dp</dimen>
+
+    <!-- The old name is kept: several layouts still size a plain toolbar row with it. -->
+    <dimen name="toolbar_height">48dp</dimen>
+
+    <dimen name="row_min_height">64dp</dimen>
+    <dimen name="icon_size">40dp</dimen>
+
+    <!-- One cell of the grid view: big enough for a 48dp icon and two lines of name. -->
+    <dimen name="grid_cell_width">120dp</dimen>
+    <dimen name="grid_icon_size">48dp</dimen>
+
+    <dimen name="screen_margin">16dp</dimen>
+
+    <!-- The storage gauge on the location list: a ring big enough for three lines inside it. -->
+    <dimen name="gauge_size">190dp</dimen>
+    <dimen name="gauge_stroke">9dp</dimen>
+
+    <dimen name="text_title">19sp</dimen>
+    <dimen name="text_row">16sp</dimen>
+    <dimen name="text_sub">13sp</dimen>
+    <dimen name="text_label">13sp</dimen>
+</resources>

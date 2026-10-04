@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/paper"
+    android:fillViewport="true"
+    android:overScrollMode="never">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_margin">
+
+        <TextView
+            style="@style/FieldLabel"
+            android:text="@string/field_name" />
+
+        <EditText
+            android:id="@+id/field_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="text"
+            android:singleLine="true"
+            android:textColor="@color/ink" />
+
+        <!-- Two square boxes rather than a pair of radio buttons: the theme draws every
+             CheckBox with the monochrome square (AppCheckBox), and a platform radio would be a
+             grey circle with a hue - the one thing this screen is not allowed to show. The
+             activity keeps them mutually exclusive. -->
+        <TextView
+            style="@style/FieldLabel"
+            android:text="@string/field_type" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/field_type_webdav"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/field_type_webdav" />
+
+            <CheckBox
+                android:id="@+id/field_type_smb"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/field_type_smb" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/group_webdav"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/FieldLabel"
+                android:text="@string/field_url" />
+
+            <EditText
+                android:id="@+id/field_url"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="https://server/path"
+                android:inputType="textUri"
+                android:singleLine="false"
+                android:textColor="@color/ink" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/group_smb"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/FieldLabel"
+                android:text="@string/field_host" />
+
+            <EditText
+                android:id="@+id/field_host"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/hint_host"
+                android:inputType="text"
+                android:singleLine="true"
+                android:textColor="@color/ink" />
+
+            <TextView
+                style="@style/FieldLabel"
+                android:text="@string/field_share" />
+
+            <EditText
+                android:id="@+id/field_share"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/hint_share"
+                android:inputType="text"
+                android:singleLine="true"
+                android:textColor="@color/ink" />
+
+            <TextView
+                style="@style/FieldLabel"
+                android:text="@string/field_port" />
+
+            <EditText
+                android:id="@+id/field_port"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/hint_port"
+                android:inputType="number"
+                android:singleLine="true"
+                android:textColor="@color/ink" />
+
+            <TextView
+                style="@style/FieldLabel"
+                android:text="@string/field_domain" />
+
+            <EditText
+                android:id="@+id/field_domain"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:singleLine="true"
+                android:textColor="@color/ink" />
+
+            <TextView
+                style="@style/FieldLabel"
+                android:text="@string/field_dialect" />
+
+            <EditText
+                android:id="@+id/field_dialect"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/hint_dialect"
+                android:inputType="text"
+                android:singleLine="true"
+                android:textColor="@color/ink" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/FieldLabel"
+            android:text="@string/field_user" />
+
+        <EditText
+            android:id="@+id/field_user"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="text"
+            android:singleLine="true"
+            android:textColor="@color/ink" />
+
+        <TextView
+            style="@style/FieldLabel"
+            android:text="@string/field_password" />
+
+        <EditText
+            android:id="@+id/field_password"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textPassword"
+            android:singleLine="true"
+            android:textColor="@color/ink" />
+
+        <CheckBox
+            android:id="@+id/field_show_password"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_show_password" />
+
+        <CheckBox
+            android:id="@+id/field_anonymous"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/field_anonymous" />
+
+        <LinearLayout
+            android:id="@+id/group_tls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <CheckBox
+                android:id="@+id/field_self_signed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/field_self_signed" />
+
+            <CheckBox
+                android:id="@+id/field_legacy_tls"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/field_legacy_tls" />
+        </LinearLayout>
+
+        <CheckBox
+            android:id="@+id/field_read_only"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_read_only" />
+
+        <TextView
+            android:id="@+id/connect_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:lineSpacingExtra="3dp"
+            android:textColor="@color/ink_soft"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_test"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/action_test" />
+
+            <Button
+                android:id="@+id/btn_save"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:text="@string/action_save" />
+
+            <Button
+                android:id="@+id/btn_cancel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:text="@android:string/cancel" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

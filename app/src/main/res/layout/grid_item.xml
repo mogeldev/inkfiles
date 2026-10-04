@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One cell of the grid view. The checkbox sits in the corner of the cell the way Cx places it; in
+  a grid there is no room for a size line under every name without pushing the name to one line,
+  so the cell keeps two lines of name and one of detail.
+
+  The root blocks descendant focus for the same reason the list row does: a focusable child stops
+  the grid from reporting taps on the cell itself.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/row_background"
+    android:descendantFocusability="blocksDescendants"
+    android:orientation="vertical"
+    android:paddingBottom="6dp"
+    android:paddingTop="6dp">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/grid_icon_size"
+        android:layout_gravity="center_horizontal">
+
+        <ImageView
+            android:id="@+id/grid_icon"
+            android:layout_width="@dimen/grid_icon_size"
+            android:layout_height="@dimen/grid_icon_size"
+            android:layout_gravity="center"
+            android:contentDescription="@string/action_open"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_file" />
+
+        <FrameLayout
+            android:id="@+id/grid_check_box"
+            android:layout_width="@dimen/toolbar_height"
+            android:layout_height="@dimen/toolbar_height"
+            android:layout_gravity="top|right"
+            android:background="@drawable/button_flat"
+            android:clickable="true"
+            android:focusable="false">
+
+            <ImageView
+                android:id="@+id/grid_check"
+                android:layout_width="@dimen/check_size"
+                android:layout_height="@dimen/check_size"
+                android:layout_gravity="center"
+                android:contentDescription="@string/action_select_all"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_check_off" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/grid_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:gravity="center_horizontal"
+        android:maxLines="2"
+        android:textColor="@color/ink"
+        android:textSize="@dimen/text_label"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/grid_subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:gravity="center_horizontal"
+        android:singleLine="true"
+        android:textColor="@color/ink_soft"
+        android:textSize="12sp" />
+</LinearLayout>

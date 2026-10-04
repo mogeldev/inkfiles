@@ -1,0 +1,560 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The browser, laid out the way Cx File Explorer is.
+
+  Two header rows: the first names the location that is open (tap it to pick another one) and
+  carries the view switch and the overflow; the second is the breadcrumb with the free-space chip
+  on the right. The list fills the rest. Everything the current selection or the clipboard can do
+  sits in a bar at the bottom, within reach of a thumb on a 1404 x 1872 panel.
+
+  Every colour comes from the monochrome palette, every divider is a hairline, and no view relies
+  on a gradient or a shadow - an e-paper panel renders those as grey fuzz. The transfer page and
+  the result bar are siblings of the whole browser so they can cover it completely.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/paper">
+
+    <LinearLayout
+        android:id="@+id/browser"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- title row: back, location, view switch, overflow -->
+        <LinearLayout
+            android:id="@+id/header_bar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/header_height"
+            android:background="@color/paper"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_back"
+                android:layout_width="@dimen/header_height"
+                android:layout_height="match_parent"
+                android:background="@drawable/button_flat"
+                android:contentDescription="@string/action_back"
+                android:scaleType="center"
+                android:src="@drawable/ic_back" />
+
+            <LinearLayout
+                android:id="@+id/title_group"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/button_flat"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp">
+
+                <TextView
+                    android:id="@+id/header_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text="@string/app_name"
+                    android:textColor="@color/ink"
+                    android:textSize="@dimen/text_title"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/header_chevron"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginLeft="6dp"
+                    android:contentDescription="@string/action_locations"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_chevron_down" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/header_count"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:singleLine="true"
+                android:textColor="@color/ink"
+                android:textSize="@dimen/text_title"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <ImageButton
+                android:id="@+id/btn_view"
+                android:layout_width="@dimen/header_height"
+                android:layout_height="match_parent"
+                android:background="@drawable/button_flat"
+                android:contentDescription="@string/action_switch_view"
+                android:scaleType="center"
+                android:src="@drawable/ic_view_list" />
+
+            <ImageButton
+                android:id="@+id/btn_more"
+                android:layout_width="@dimen/header_height"
+                android:layout_height="match_parent"
+                android:background="@drawable/button_flat"
+                android:contentDescription="@string/action_more"
+                android:scaleType="center"
+                android:src="@drawable/ic_more" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/rule" />
+
+        <!--
+          The storage gauge, shown on the location list the way Cx File Explorer shows one: how
+          full the device is, before the list of places to browse. It is hidden inside a folder,
+          where the breadcrumb row already carries the free space of whatever is open.
+        -->
+        <FrameLayout
+            android:id="@+id/gauge_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/paper_dim"
+            android:paddingBottom="12dp"
+            android:paddingTop="14dp"
+            android:visibility="gone">
+
+            <com.dsh.inkfiles.android.StorageGaugeView
+                android:id="@+id/storage_gauge"
+                android:layout_width="@dimen/gauge_size"
+                android:layout_height="@dimen/gauge_size"
+                android:layout_gravity="center_horizontal" />
+        </FrameLayout>
+
+        <View
+            android:id="@+id/gauge_rule"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/rule"
+            android:visibility="gone" />
+
+        <!-- breadcrumb row: the path on the left, the storage chip on the right -->
+        <LinearLayout
+            android:id="@+id/crumb_bar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/crumb_height"
+            android:background="@color/paper_dim"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.dsh.inkfiles.android.CrumbBar
+                android:id="@+id/crumb_scroll"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/storage_chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="6dp"
+                android:layout_marginRight="10dp"
+                android:background="@drawable/badge_background"
+                android:paddingBottom="3dp"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:paddingTop="3dp"
+                android:singleLine="true"
+                android:textColor="@color/ink"
+                android:textSize="@dimen/text_sub" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/rule" />
+
+        <!-- contents: one folder listing, the volume list, or the empty notice -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ListView
+                android:id="@+id/list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:cacheColorHint="#00000000"
+                android:divider="@color/rule_soft"
+                android:dividerHeight="1dp"
+                android:listSelector="@android:color/transparent"
+                android:overScrollMode="never"
+                android:scrollbarStyle="insideInset" />
+
+            <GridView
+                android:id="@+id/grid"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:cacheColorHint="#00000000"
+                android:columnWidth="@dimen/grid_cell_width"
+                android:horizontalSpacing="8dp"
+                android:listSelector="@android:color/transparent"
+                android:numColumns="auto_fit"
+                android:overScrollMode="never"
+                android:padding="@dimen/screen_margin"
+                android:scrollbarStyle="insideInset"
+                android:stretchMode="columnWidth"
+                android:verticalSpacing="10dp"
+                android:visibility="gone" />
+
+            <ListView
+                android:id="@+id/home_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:cacheColorHint="#00000000"
+                android:divider="@color/rule_soft"
+                android:dividerHeight="1dp"
+                android:listSelector="@android:color/transparent"
+                android:overScrollMode="never"
+                android:scrollbarStyle="insideInset"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/empty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:lineSpacingExtra="3dp"
+                android:padding="28dp"
+                android:text="@string/empty_folder"
+                android:textColor="@color/ink_soft"
+                android:textSize="15sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!--
+          The result strip. It is a row of its own above the contextual bar rather than a floating
+          overlay, so a message can never cover the button the user is about to press. It is white
+          with black text: a second block of solid ink under a solid ink bar would both merge into
+          one shape and leave the heaviest ghost on the panel.
+        -->
+        <LinearLayout
+            android:id="@+id/snackbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/rule" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/paper"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/toolbar_height"
+                android:orientation="horizontal"
+                android:paddingLeft="14dp">
+
+                <TextView
+                    android:id="@+id/snackbar_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:paddingBottom="8dp"
+                    android:paddingTop="8dp"
+                    android:textColor="@color/ink"
+                    android:textSize="14sp" />
+
+                <ImageButton
+                    android:id="@+id/snackbar_close"
+                    android:layout_width="@dimen/toolbar_height"
+                    android:layout_height="@dimen/toolbar_height"
+                    android:background="@drawable/button_flat"
+                    android:contentDescription="@string/action_dismiss"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_close" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <View
+            android:id="@+id/bar_rule"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/rule"
+            android:visibility="gone" />
+
+        <!-- contextual bar: selection actions, or the clipboard, or nothing -->
+        <LinearLayout
+            android:id="@+id/action_bar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/action_height"
+            android:background="@color/ink"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/sel_actions"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/act_copy"
+                    style="@style/BarItem">
+
+                    <ImageView
+                        style="@style/BarIcon"
+                        android:contentDescription="@string/action_copy"
+                        android:src="@drawable/ic_copy" />
+
+                    <TextView
+                        style="@style/BarLabel"
+                        android:text="@string/action_copy" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/act_move"
+                    style="@style/BarItem">
+
+                    <ImageView
+                        style="@style/BarIcon"
+                        android:contentDescription="@string/action_move"
+                        android:src="@drawable/ic_move" />
+
+                    <TextView
+                        style="@style/BarLabel"
+                        android:text="@string/action_move" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/act_rename"
+                    style="@style/BarItem">
+
+                    <ImageView
+                        style="@style/BarIcon"
+                        android:contentDescription="@string/action_rename"
+                        android:src="@drawable/ic_rename" />
+
+                    <TextView
+                        style="@style/BarLabel"
+                        android:text="@string/action_rename" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/act_delete"
+                    style="@style/BarItem">
+
+                    <ImageView
+                        style="@style/BarIcon"
+                        android:contentDescription="@string/action_delete"
+                        android:src="@drawable/ic_delete" />
+
+                    <TextView
+                        style="@style/BarLabel"
+                        android:text="@string/action_delete" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/act_more"
+                    style="@style/BarItem">
+
+                    <ImageView
+                        style="@style/BarIcon"
+                        android:contentDescription="@string/action_more"
+                        android:src="@drawable/ic_more" />
+
+                    <TextView
+                        style="@style/BarLabel"
+                        android:text="@string/action_more_short" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/clip_actions"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/clip_cancel"
+                    style="@style/BarItem">
+
+                    <ImageView
+                        style="@style/BarIcon"
+                        android:contentDescription="@string/action_cancel"
+                        android:src="@drawable/ic_close" />
+
+                    <TextView
+                        style="@style/BarLabel"
+                        android:text="@string/action_cancel" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/clip_paste"
+                    style="@style/BarItem">
+
+                    <ImageView
+                        android:id="@+id/clip_paste_icon"
+                        style="@style/BarIcon"
+                        android:contentDescription="@string/action_paste"
+                        android:src="@drawable/ic_paste" />
+
+                    <TextView
+                        android:id="@+id/clip_paste_label"
+                        style="@style/BarLabel"
+                        android:text="@string/action_paste" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- the transfer page, which covers the browser while a transfer runs -->
+    <com.dsh.inkfiles.android.TransferPanel
+        android:id="@+id/transfer_page"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/paper"
+        android:orientation="vertical"
+        android:paddingBottom="12dp"
+        android:paddingLeft="20dp"
+        android:paddingRight="20dp"
+        android:paddingTop="16dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/transfer_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="@string/transfer_copying"
+                android:textColor="@color/ink"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/transfer_percent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="12dp"
+                android:text="0%"
+                android:textColor="@color/ink"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/transfer_from_label"
+            style="@style/FieldLabel"
+            android:text="@string/transfer_from" />
+
+        <TextView
+            android:id="@+id/transfer_from"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/transfer_to_label"
+            style="@style/FieldLabel"
+            android:text="@string/transfer_to" />
+
+        <TextView
+            android:id="@+id/transfer_to"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/transfer_bytes"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/ink_soft"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/transfer_rate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="12dp"
+                android:textColor="@color/ink_soft"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/transfer_bar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/progress_mono" />
+
+        <TextView
+            android:id="@+id/transfer_items"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="@color/ink_soft"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/transfer_remaining"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/ink_soft"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/transfer_elapsed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/ink_soft"
+            android:textSize="14sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/rule" />
+
+        <Button
+            android:id="@+id/transfer_cancel"
+            style="@style/ToolbarButton"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/toolbar_height"
+            android:text="@string/transfer_cancel" />
+    </com.dsh.inkfiles.android.TransferPanel>
+</FrameLayout>

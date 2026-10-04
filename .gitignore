@@ -1,0 +1,24 @@
+# Toolchain downloads. bootstrap\fetch-*.cmd recreates these; they are hundreds of megabytes
+# and are not part of the source.
+tools/jdk17/
+tools/android-sdk/
+tools/downloads/
+tools/bc/*.jar
+
+# The SMB client is built from the vendored source in third_party\jcifs-ng\src by
+# tools\build-jcifs.cmd, so only its output is generated.
+tools/jcifs/*.jar
+
+# Build output.
+build/
+dist/
+
+# Signing material. Losing a release keystore means never being able to update the app again,
+# so it is deliberately kept out of the tree and must be backed up elsewhere.
+keystore/
+
+# Editor and OS noise.
+*.swp
+*~
+Thumbs.db
+.DS_Store

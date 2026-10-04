@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Holo is the right base for KitKat: it exists on API 19 and the platform upgrades it on newer
+      releases. Everything visual on top of it is monochrome - a flat white surface, black text and
+      hairline rules - because the target panel is e-ink and cannot show colour or a gradient.
+    -->
+    <style name="AppBase" parent="@android:style/Theme.Holo.Light">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <!-- The action bar casts a soft grey shadow on Holo; on e-ink it just adds dirt. -->
+        <item name="android:windowContentOverlay">@null</item>
+        <!-- Window transitions fade and slide, which an e-paper panel renders as a smear of
+             half-updated frames. Switching them off makes every navigation a single clean repaint. -->
+        <item name="android:windowAnimationStyle">@style/AppWindowAnimation</item>
+        <item name="android:actionBarStyle">@style/AppActionBar</item>
+        <item name="android:alertDialogTheme">@style/AppDialog</item>
+        <item name="android:buttonStyle">@style/AppButton</item>
+        <item name="android:checkboxStyle">@style/AppCheckBox</item>
+        <item name="android:editTextStyle">@style/AppEditText</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_soft</item>
+        <item name="android:textColorTertiary">@color/ink_faint</item>
+    </style>
+
+    <style name="AppTheme" parent="@style/AppBase" />
+
+    <!--
+      The browser draws its own header (storage ring, tabs, path bar) the way Cx File Explorer
+      does, so it hides the framework action bar. Every other screen keeps it, and therefore keeps
+      its title and its up button.
+    -->
+    <style name="AppTheme.Full" parent="@style/AppBase">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <style name="AppWindowAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@null</item>
+        <item name="android:activityOpenExitAnimation">@null</item>
+        <item name="android:activityCloseEnterAnimation">@null</item>
+        <item name="android:activityCloseExitAnimation">@null</item>
+        <item name="android:taskOpenEnterAnimation">@null</item>
+        <item name="android:taskOpenExitAnimation">@null</item>
+        <item name="android:taskCloseEnterAnimation">@null</item>
+        <item name="android:taskCloseExitAnimation">@null</item>
+        <item name="android:taskToFrontEnterAnimation">@null</item>
+        <item name="android:taskToFrontExitAnimation">@null</item>
+        <item name="android:taskToBackEnterAnimation">@null</item>
+        <item name="android:taskToBackExitAnimation">@null</item>
+    </style>
+
+    <style name="AppActionBar" parent="@android:style/Widget.Holo.ActionBar">
+        <item name="android:background">@color/paper</item>
+        <item name="android:titleTextStyle">@style/AppActionBar.Title</item>
+        <item name="android:subtitleTextStyle">@style/AppActionBar.Subtitle</item>
+    </style>
+
+    <style name="AppActionBar.Title" parent="@android:style/TextAppearance.Holo.Widget.ActionBar.Title">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="AppActionBar.Subtitle" parent="@android:style/TextAppearance.Holo.Widget.ActionBar.Subtitle">
+        <item name="android:textColor">@color/ink_soft</item>
+    </style>
+
+    <!--
+      Dialogs: white surface, black frame, black buttons, no accent colour.
+
+      Three framework defaults are replaced here. Holo's dialog edge is a soft grey shadow that an
+      e-paper panel renders as a few stray hooks and lines rather than a border, so the frame is
+      drawn instead. The dim behind a dialog is switched off: on this panel it is a screen full of
+      grey dithering and the ghost of it stays after the dialog closes, and the frame already says
+      where the dialog is. The list divider is the same hairline every other row in the app uses.
+    -->
+    <style name="AppDialog" parent="@android:style/Theme.Holo.Light.Dialog">
+        <item name="android:windowBackground">@drawable/dialog_frame</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowTitleStyle">@style/AppDialogTitle</item>
+        <item name="android:listDividerAlertDialog">@drawable/dialog_list_divider</item>
+        <item name="android:dividerHorizontal">@drawable/dialog_list_divider</item>
+        <item name="android:buttonStyle">@style/AppDialogButton</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_soft</item>
+    </style>
+
+    <style name="AppDialogButton" parent="@android:style/Widget.Holo.Button.Borderless">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <!-- The title of a dialog: bold black, matching the header of the browser behind it. -->
+    <style name="AppDialogTitle" parent="@android:style/TextAppearance.Holo.DialogWindowTitle">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Outlined black-on-white buttons: the shape carries the affordance, not a colour. -->
+    <style name="AppButton" parent="@android:style/Widget.Holo.Button">
+        <item name="android:background">@drawable/button_mono</item>
+        <item name="android:textColor">@color/button_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+    </style>
+
+    <style name="AppCheckBox" parent="@android:style/Widget.Holo.Light.CompoundButton.CheckBox">
+        <item name="android:button">@drawable/checkbox_mono</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <!--
+      A text field: black text on a black underline, with a grey selection instead of the blue one
+      Holo uses. The fields on the connect screen and the ones a dialog puts up are all this.
+    -->
+    <style name="AppEditText" parent="@android:style/Widget.Holo.EditText">
+        <item name="android:background">@drawable/field_underline</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColorHint">@color/ink_faint</item>
+        <item name="android:textColorHighlight">@color/press_fill</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingLeft">2dp</item>
+        <item name="android:paddingRight">2dp</item>
+    </style>
+
+    <!-- Flat text buttons used in the browser's own bars. -->
+    <style name="ToolbarButton" parent="@android:style/Widget.Holo.Button.Borderless">
+        <item name="android:background">@drawable/button_flat</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+    </style>
+
+    <!--
+      One entry of the contextual bar at the bottom of the browser: a drawn icon over its label.
+      Cx puts the actions there, and a bar the thumb already rests on beats reaching to the top of
+      a 1404 x 1872 panel. The bar itself is solid ink, so the icons are tinted white at runtime.
+    -->
+    <style name="BarItem">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/button_flat_dark</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="BarIcon">
+        <item name="android:layout_width">@dimen/action_icon</item>
+        <item name="android:layout_height">@dimen/action_icon</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+
+    <style name="BarLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">@color/paper</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="SectionHeader" parent="@android:style/TextAppearance">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink_soft</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">4dp</item>
+    </style>
+
+    <style name="FieldLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/ink_soft</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:paddingTop">12dp</item>
+    </style>
+</resources>

@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+// A release build should carry its own key. tools\make-release-key.cmd creates
+// keystore\release.properties; until it exists a release build falls back to the debug key,
+// which is the one that ships with the SDK and that everyone has.
+def releaseProperties = new Properties()
+def releasePropertiesFile = rootProject.file('keystore/release.properties')
+if (releasePropertiesFile.exists()) {
+    releasePropertiesFile.withInputStream { releaseProperties.load(it) }
+}
+
+android {
+    namespace 'com.dsh.inkfiles'
+    compileSdk 33
+
+    defaultConfig {
+        applicationId 'com.dsh.inkfiles'
+        minSdk 19          // Android 4.4.2 KitKat
+        targetSdk 19       // legacy behaviour, as this app is built for KitKat hardware
+        versionCode 1
+        versionName '1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    if (releasePropertiesFile.exists()) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file('keystore/' + releaseProperties['storeFile'])
+                storePassword releaseProperties['storePassword']
+                keyAlias releaseProperties['keyAlias']
+                keyPassword releaseProperties['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Same rule as build-app.cmd: release carries the release key or no signature at
+            // all, never the debug key. Without keystore/release.properties this produces an
+            // unsigned release APK, so run tools\make-release-key.cmd first.
+            if (releasePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+// No dependencies on purpose: the WebDAV client, the JSON preference store and the UI all
+// use platform APIs only, which keeps the APK small and usable on API 19.
+dependencies {
+}

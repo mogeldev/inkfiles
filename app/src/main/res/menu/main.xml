@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/menu_refresh"
+        android:title="@string/action_refresh" />
+    <item
+        android:id="@+id/menu_refresh_screen"
+        android:title="@string/action_refresh_screen" />
+    <item
+        android:id="@+id/menu_view"
+        android:title="@string/action_view_grid" />
+    <item
+        android:id="@+id/menu_go_to_path"
+        android:title="@string/title_go_to_path" />
+    <item
+        android:id="@+id/menu_new_folder"
+        android:title="@string/action_new_folder" />
+    <item
+        android:id="@+id/menu_new_file"
+        android:title="@string/action_new_file" />
+    <item
+        android:id="@+id/menu_upload"
+        android:title="@string/action_upload" />
+    <item
+        android:id="@+id/menu_paste"
+        android:title="@string/action_paste" />
+    <item
+        android:id="@+id/menu_select_all"
+        android:title="@string/action_select_all" />
+    <item
+        android:id="@+id/menu_add_server"
+        android:title="@string/action_add_server" />
+    <item
+        android:id="@+id/menu_manage_servers"
+        android:title="@string/title_manage_servers" />
+    <item
+        android:id="@+id/menu_export_connections"
+        android:title="@string/action_export_connections" />
+    <item
+        android:id="@+id/menu_import_connections"
+        android:title="@string/action_import_connections" />
+    <item
+        android:id="@+id/menu_sort"
+        android:title="@string/title_sort">
+        <menu>
+            <item
+                android:id="@+id/menu_sort_name"
+                android:title="@string/sort_name" />
+            <item
+                android:id="@+id/menu_sort_size"
+                android:title="@string/sort_size" />
+            <item
+                android:id="@+id/menu_sort_date"
+                android:title="@string/sort_date" />
+            <item
+                android:id="@+id/menu_sort_type"
+                android:title="@string/sort_type" />
+            <item
+                android:id="@+id/menu_sort_order"
+                android:title="@string/sort_ascending" />
+        </menu>
+    </item>
+    <item
+        android:id="@+id/menu_hidden"
+        android:title="@string/show_hidden" />
+    <item
+        android:id="@+id/menu_settings"
+        android:title="@string/title_settings" />
+    <item
+        android:id="@+id/menu_about"
+        android:title="@string/title_about" />
+</menu>

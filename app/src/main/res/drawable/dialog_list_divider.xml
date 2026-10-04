@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The hairline between two rows of a list dialog, and above its button row.
+
+  Holo's own dividers are shaded 9-patches: on an e-paper panel the shading dithers into a grey
+  smear, and the rounded ends of the patch read as little hooks at either side of the line. This
+  is the same one pixel rule the rest of the app uses, with an explicit height because a plain
+  colour has none and the list would collapse its rows.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <size android:height="1dp" />
+    <solid android:color="@color/rule_soft" />
+</shape>

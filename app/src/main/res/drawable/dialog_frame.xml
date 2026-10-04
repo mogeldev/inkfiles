@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The frame around every dialog.
+
+  A single shape with a stroke, not a layer-list with an inset second layer. The layer-list version
+  compiled and loaded, and then drew as pure white - both of its layers are shapes without an
+  intrinsic size, and the inset was lost, so the white layer covered the black one. A stroked shape
+  cannot lose its border: this is the same construction as the checkbox, which has drawn correctly
+  on the panel since the first build.
+
+  Three pixels rather than one, because a single pixel line is what the panel's dithering turns
+  back into a suggestion.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/paper" />
+    <stroke
+        android:width="3dp"
+        android:color="@color/ink" />
+</shape>

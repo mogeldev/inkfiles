@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Monochrome palette for e-ink.
+
+  An e-paper panel has no backlight and only a handful of grey levels, and it produces grey by
+  dithering dots. Colours therefore look muddy, and greys that sit close together smear into each
+  other. Everything here is either pure black or pure white except two greys that are far enough
+  apart to stay distinguishable: one for secondary text, one for hairlines. Nothing relies on hue,
+  so the same layout still reads correctly on a phone.
+-->
+<resources>
+    <!-- Text and lines -->
+    <color name="ink">#ff000000</color>
+    <color name="ink_soft">#ff4a4a4a</color>
+    <color name="ink_faint">#ff8c8c8c</color>
+
+    <!-- Surfaces -->
+    <color name="paper">#ffffffff</color>
+    <color name="paper_dim">#fff4f4f4</color>
+    <color name="paper_sunken">#ffe8e8e8</color>
+
+    <!-- Separators -->
+    <color name="rule">#ff9e9e9e</color>
+    <color name="rule_soft">#ffd2d2d2</color>
+
+    <!-- Interaction -->
+    <color name="press_fill">#ffd0d0d0</color>
+    <color name="press_fill_dark">#ff3c3c3c</color>
+    <color name="select_fill">#ffe0e0e0</color>
+</resources>

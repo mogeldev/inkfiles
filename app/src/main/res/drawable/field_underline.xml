@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The underline of a text field.
+
+  Holo draws a blue line under an EditText, and on an e-paper panel blue arrives as a mid grey that
+  belongs to no other element in this app. This is the same construction in ink: a rectangle with a
+  stroke, pulled up, left and right by two pixels so only its bottom edge stays inside the view.
+  Anything outside the bounds is clipped, which is what leaves a single line.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:left="-2dp"
+        android:right="-2dp"
+        android:top="-2dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/ink" />
+        </shape>
+    </item>
+</layer-list>

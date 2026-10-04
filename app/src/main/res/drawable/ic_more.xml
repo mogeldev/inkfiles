@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Three stacked dots, drawn as shapes rather than written as the character U+22EF.
+
+  KitKat's system font has no glyph for U+22EF (or for U+22EE / U+2026 variants used for the same
+  job), so a TextView renders a hollow "missing glyph" box instead. Geometry cannot go missing from
+  a font, and it also stays crisp at any density, which matters on a 300 dpi panel.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="24dp"
+        android:top="0dp">
+        <shape android:shape="oval">
+            <size
+                android:width="8dp"
+                android:height="8dp" />
+            <solid android:color="@color/ink" />
+        </shape>
+    </item>
+    <item
+        android:bottom="12dp"
+        android:top="12dp">
+        <shape android:shape="oval">
+            <size
+                android:width="8dp"
+                android:height="8dp" />
+            <solid android:color="@color/ink" />
+        </shape>
+    </item>
+    <item
+        android:bottom="0dp"
+        android:top="24dp">
+        <shape android:shape="oval">
+            <size
+                android:width="8dp"
+                android:height="8dp" />
+            <solid android:color="@color/ink" />
+        </shape>
+    </item>
+</layer-list>
