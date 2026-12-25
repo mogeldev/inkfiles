@@ -2,9 +2,11 @@ package com.dsh.inkfiles.core;
 
 import com.dsh.inkfiles.fs.Entry;
 import com.dsh.inkfiles.fs.FileSystem;
+import com.dsh.inkfiles.fs.LocalFileSystem;
 import com.dsh.inkfiles.fs.TransferListener;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -26,6 +28,13 @@ public final class FileOps {
     /** @return the number of bytes copied (0 for directories themselves) */
     public static long copy(FileSystem from, Entry source, FileSystem to, String targetPath,
                             TransferListener listener) throws IOException {
+        // The name can come from a server, which must not get to choose another folder.
+        if (!JvmNames.isSafeName(source.name)) {
+            throw new IOException("Refusing the unsafe name \"" + source.name + "\"");
+        }
+        if (isSameOrInside(from, source.path, to, targetPath)) {
+            throw new IOException("Cannot copy a folder into itself");
+        }
         if (source.directory) {
             // Ask before the walk starts. Listing a folder on a slow server takes seconds per
             // level and moves no bytes, so without this the cancel button does nothing until the
@@ -37,7 +46,7 @@ public final class FileOps {
                 to.mkdir(targetPath);
             }
             long total = 0;
-            List<Entry> children = from.list(source.path, true);
+            List<Entry> children = from.listAll(source.path);
             for (Entry child : children) {
                 if (listener != null && listener.isCancelled()) {
                     throw new IOException("Cancelled");
@@ -77,28 +86,37 @@ public final class FileOps {
         }
     }
 
-    /** Moves an entry, using the back end's own rename when both sides are the same. */
+    /** Moves an entry, without transferring the bytes when the back end can do that. */
     public static void move(FileSystem fs, Entry source, FileSystem targetFs, String targetPath,
                             TransferListener listener) throws IOException {
-        if (fs == targetFs && fs.isRemote()) {
-            // WebDAV has a real MOVE verb, no need to re-upload.
-            String parent = JvmNames.parent(targetPath);
-            String name = JvmNames.name(targetPath);
-            String parentOfSource = JvmNames.parent(source.path);
-            if (parent.equals(parentOfSource)) {
-                fs.rename(source.path, name);
-                return;
-            }
+        if (isSameOrInside(fs, source.path, targetFs, targetPath)) {
+            throw new IOException("Cannot move a folder into itself");
         }
-        if (fs == targetFs && !fs.isRemote()) {
-            String parent = JvmNames.parent(targetPath);
-            if (parent.equals(JvmNames.parent(source.path))) {
-                fs.rename(source.path, JvmNames.name(targetPath));
-                return;
-            }
+        if (fs.moveTo(source.path, targetFs, targetPath)) {
+            return;
         }
         copy(fs, source, targetFs, targetPath, listener);
         fs.delete(source.path);
+    }
+
+    /** True when {@code target} of {@code to} is {@code path} of {@code from} or lies below it. */
+    public static boolean isSameOrInside(FileSystem from, String path, FileSystem to, String target)
+            throws IOException {
+        if (from instanceof LocalFileSystem && to instanceof LocalFileSystem) {
+            File source = ((LocalFileSystem) from).toFile(path).getCanonicalFile();
+            File file = ((LocalFileSystem) to).toFile(target).getCanonicalFile();
+            while (file != null && !file.equals(source)) {
+                file = file.getParentFile();
+            }
+            return file != null;
+        }
+        String reference = from.getReference();
+        if (reference == null || !reference.equals(to.getReference())) {
+            return false;
+        }
+        String source = JvmNames.normalize(path);
+        String wanted = JvmNames.normalize(target);
+        return wanted.equals(source) || wanted.startsWith("/".equals(source) ? "/" : source + "/");
     }
 
     /** Recursively deletes and reports how many entries were removed. */
@@ -158,17 +176,24 @@ public final class FileOps {
     }
 
     /** Builds a unique name such as "holiday (2).jpg" inside {@code fs}. */
-    public static String uniqueTargetName(FileSystem fs, final String parentPath, final String name) {
-        return JvmNames.uniqueName(name, new JvmNames.Exists() {
+    public static String uniqueTargetName(final FileSystem fs, final String parentPath,
+                                          final String name) throws IOException {
+        final IOException[] failure = new IOException[1];
+        String unique = JvmNames.uniqueName(name, new JvmNames.Exists() {
             @Override
             public boolean exists(String candidate) {
                 try {
                     return fs.exists(JvmNames.join(parentPath, candidate));
                 } catch (IOException e) {
+                    failure[0] = e; // ends the search; "free" would mean overwriting blind
                     return false;
                 }
             }
         });
+        if (failure[0] != null) {
+            throw failure[0];
+        }
+        return unique;
     }
 
     public static void closeQuietly(java.io.Closeable closeable) {

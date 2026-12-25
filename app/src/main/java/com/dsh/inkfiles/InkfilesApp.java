@@ -5,7 +5,6 @@ import android.app.Application;
 import com.dsh.inkfiles.android.HttpUrlTransport;
 import com.dsh.inkfiles.dav.BcTlsTransport;
 import com.dsh.inkfiles.dav.DavClient;
-import com.dsh.inkfiles.dav.SslCompat;
 import com.dsh.inkfiles.dav.Transport;
 
 import java.io.IOException;
@@ -28,7 +27,6 @@ public class InkfilesApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        SslCompat.installGlobalTlsFallback();
         DavClient.setTransportFactory(new DavClient.TransportFactory() {
             @Override
             public Transport create(String userAgent, String authorization,

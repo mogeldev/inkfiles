@@ -12,15 +12,12 @@ import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.net.ssl.HostnameVerifier;
-import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SNIHostName;
 import javax.net.ssl.SNIServerName;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLPeerUnverifiedException;
-import javax.net.ssl.SSLSession;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
@@ -72,7 +69,6 @@ public final class SslCompat {
     private static final MultiVersionFactory[] FACTORIES =
             new MultiVersionFactory[Mode.values().length];
     private static volatile MultiVersionFactory insecureFactory;
-    private static volatile boolean insecureInstalled;
     /** Details of the most recent connection, for the connection-test report. */
     private static volatile TlsInfo lastInfo;
     /** What the most recent socket was actually told to offer. */
@@ -394,101 +390,8 @@ public final class SslCompat {
                 || suite.contains("_DES_CBC_");
     }
 
-    /** Applies TLS settings to one connection, including the SNI server name. */
-    public static void apply(HttpsURLConnection connection, boolean allowSelfSigned) {
-        apply(connection, allowSelfSigned, Mode.TLS12);
-    }
 
-    public static void apply(HttpsURLConnection connection, boolean allowSelfSigned, Mode mode) {
-        if (allowSelfSigned) {
-            MultiVersionFactory factory = insecureFactory();
-            if (factory != null) {
-                connection.setSSLSocketFactory(factory);
-                connection.setHostnameVerifier(TRUST_ALL_HOSTS);
-            }
-            return;
-        }
-        MultiVersionFactory factory = factory(mode);
-        if (factory != null) {
-            connection.setSSLSocketFactory(factory);
-        }
-    }
 
-    /**
-     * Records what a live connection negotiated. Called by the transport once the response
-     * headers have arrived, at which point the TLS session is definitely established.
-     *
-     * @param connection an established HTTPS connection
-     */
-    public static TlsInfo capture(HttpsURLConnection connection, String host, boolean trusted) {
-        if (connection == null) {
-            return null;
-        }
-        String protocol = null;
-        String cipher = null;
-        // HttpsURLConnection exposes the negotiated suite and the peer chain, but not the
-        // protocol version, so that one is read from the session when the platform hands one
-        // over. Every call is guarded: none of this may break a real request.
-        try {
-            cipher = connection.getCipherSuite();
-        } catch (Throwable ignored) {
-            // connection never completed a handshake
-        }
-        SSLSession session = null;
-        try {
-            Object candidate = connection.getContent();
-            if (candidate instanceof SSLSession) {
-                session = (SSLSession) candidate;
-            }
-        } catch (Throwable ignored) {
-            // not an SSL session, or the body could not be opened
-        }
-        if (session != null) {
-            try {
-                protocol = session.getProtocol();
-            } catch (Throwable ignored) {
-                // invalidated session
-            }
-            if (cipher == null) {
-                try {
-                    cipher = session.getCipherSuite();
-                } catch (Throwable ignored) {
-                    // same
-                }
-            }
-        }
-        if (cipher == null && protocol == null) {
-            return null; // plain HTTP, or no handshake happened
-        }
-        String subject = "";
-        String issuer = "";
-        String notBefore = "";
-        String notAfter = "";
-        String verifyError = null;
-        boolean verified = trusted;
-        try {
-            java.security.cert.Certificate[] chain = connection.getServerCertificates();
-            if (chain != null && chain.length > 0 && chain[0] instanceof X509Certificate) {
-                X509Certificate leaf = (X509Certificate) chain[0];
-                subject = leaf.getSubjectDN() == null ? "" : String.valueOf(leaf.getSubjectDN());
-                issuer = leaf.getIssuerDN() == null ? "" : String.valueOf(leaf.getIssuerDN());
-                notBefore = String.valueOf(leaf.getNotBefore());
-                notAfter = String.valueOf(leaf.getNotAfter());
-                try {
-                    leaf.checkValidity();
-                } catch (Exception e) {
-                    verified = false;
-                    verifyError = "certificate date: " + e.getMessage();
-                }
-            }
-        } catch (Throwable ignored) {
-            // no peer chain available (self-signed mode, or the handshake failed)
-        }
-        TlsInfo info = new TlsInfo(protocol, cipher, host, verified, verifyError,
-                subject, issuer, notBefore, notAfter);
-        lastInfo = info;
-        return info;
-    }
 
     /** True when the failure looks like a TLS negotiation problem rather than a wrong host. */
     public static boolean looksLikeTlsFailure(Throwable error) {
@@ -512,20 +415,6 @@ public final class SslCompat {
         return false;
     }
 
-    /**
-     * Installs a global socket factory so API 19 phones can talk TLS 1.2 without every call
-     * site having to opt in.
-     */
-    public static void installGlobalTlsFallback() {
-        MultiVersionFactory factory = factory(Mode.TLS12);
-        if (factory != null) {
-            try {
-                HttpsURLConnection.setDefaultSSLSocketFactory(factory);
-            } catch (Throwable ignored) {
-                // Some ROMs refuse; per-connection setup still applies.
-            }
-        }
-    }
 
     private static MultiVersionFactory factory(Mode mode) {
         int index = mode.ordinal();
@@ -554,18 +443,6 @@ public final class SslCompat {
         }
     }
 
-    /** Tells the platform to accept hostname mismatches; used with the trust-all manager. */
-    public static void trustAllHostnames() {
-        if (insecureInstalled) {
-            return;
-        }
-        insecureInstalled = true;
-        try {
-            HttpsURLConnection.setDefaultHostnameVerifier(TRUST_ALL_HOSTS);
-        } catch (Throwable ignored) {
-            // best effort only
-        }
-    }
 
     /**
      * Socket factory that enables the protocol versions and cipher suites the chosen mode
@@ -1040,10 +917,4 @@ public final class SslCompat {
         }
     };
 
-    private static final HostnameVerifier TRUST_ALL_HOSTS = new HostnameVerifier() {
-        @Override
-        public boolean verify(String hostname, SSLSession session) {
-            return true;
-        }
-    };
 }

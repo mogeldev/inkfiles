@@ -136,7 +136,7 @@ The version is defined in two places, which must be changed together:
 installs, but the *About* screen, which reads the version from the package, can differ from the
 manifest.
 
-Version 1.0 has `versionCode 1` and the tag `v1.0`; the release APK is attached to the GitHub
+Version 1.1 has `versionCode 2` and the tag `v1.1`; the release APK is attached to the GitHub
 release of that tag.
 
 ## Source layout

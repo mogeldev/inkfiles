@@ -395,6 +395,15 @@ public class SmbFileSystem implements FileSystem, FileSystem.StreamTarget {
 
     @Override
     public List<Entry> list(String path, boolean includeHidden) throws IOException {
+        return list(path, includeHidden, false);
+    }
+
+    @Override
+    public List<Entry> listAll(String path) throws IOException {
+        return list(path, true, true);
+    }
+
+    private List<Entry> list(String path, boolean includeHidden, boolean strict) throws IOException {
         SmbFile directory = dir(path);
         SmbFile[] children;
         try {
@@ -437,6 +446,9 @@ public class SmbFileSystem implements FileSystem, FileSystem.StreamTarget {
                         isDirectory ? null : MimeUtil.forName(name),
                         null));
             } catch (IOException e) {
+                if (strict) {
+                    throw describe(e, "Cannot read " + display(path) + "/" + name);
+                }
                 // One entry the share will not talk about must not cost the whole listing.
             }
         }
@@ -469,12 +481,8 @@ public class SmbFileSystem implements FileSystem, FileSystem.StreamTarget {
 
     @Override
     public boolean exists(String path) throws IOException {
-        try {
-            return file(path).exists();
-        } catch (IOException e) {
-            // A share that refuses to stat one path is not evidence that it is there.
-            return false;
-        }
+        // An error is not "does not exist": callers would overwrite what they could not see.
+        return file(path).exists();
     }
 
     // ------------------------------------------------------------------ reading and writing
@@ -641,14 +649,70 @@ public class SmbFileSystem implements FileSystem, FileSystem.StreamTarget {
         SmbFile parent = dir(JvmNames.parent(JvmNames.normalize(path)));
         SmbFile to = child(parent, cleaned);
         try {
-            // Replace, like the WebDAV back end: the caller has already asked about collisions.
-            from.renameTo(to, true);
+            from.renameTo(to, false);
             return true;
         } catch (IOException e) {
             throw describe(e, "Cannot rename " + display(path));
         } finally {
             forget(path);
             forget(JvmNames.join(JvmNames.parent(JvmNames.normalize(path)), cleaned));
+        }
+    }
+
+    @Override
+    public boolean moveTo(String path, FileSystem target, String targetPath) throws IOException {
+        if (!(target instanceof SmbFileSystem) || !getReference().equals(target.getReference())) {
+            return false;
+        }
+        boolean directory = file(path).isDirectory();
+        SmbFile from = directory ? dir(path) : file(path);
+        SmbFile to = directory ? dir(targetPath) : file(targetPath);
+        try {
+            from.renameTo(to, false);
+            return true;
+        } catch (IOException e) {
+            throw describe(e, "Cannot move " + display(path));
+        } finally {
+            forget(path);
+            forget(targetPath);
+        }
+    }
+
+    @Override
+    public void replace(String path, byte[] data) throws IOException {
+        String temp = path + ".saving-" + System.currentTimeMillis();
+        SmbFile from = file(temp);
+        boolean written = false;
+        try {
+            OutputStream out = from.getOutputStream();
+            try {
+                out.write(data);
+            } finally {
+                out.close();
+            }
+            written = true;
+        } finally {
+            if (!written) {
+                deleteQuietly(from);
+            }
+        }
+        SmbFile to = file(path);
+        try {
+            try {
+                from.renameTo(to, true);
+            } catch (IOException e) {
+                // SMB1 cannot rename over a file.
+                if (to.exists()) {
+                    to.delete();
+                }
+                from.renameTo(to, false);
+            }
+        } catch (IOException e) {
+            throw describe(e, "The new content is in " + display(temp) + ". Cannot replace "
+                    + display(path));
+        } finally {
+            forget(temp);
+            forget(path);
         }
     }
 

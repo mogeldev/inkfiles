@@ -109,7 +109,7 @@ public class ConnectActivity extends Activity {
         testButton = (Button) findViewById(R.id.btn_test);
 
         passwordField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        selfSignedBox.setChecked(store.trustAllCertificates());
+        selfSignedBox.setChecked(false);
 
         // Hidden by default: revealing a stored password should be a deliberate act, not the
         // state the screen opens in.
@@ -158,7 +158,7 @@ public class ConnectActivity extends Activity {
             userField.setText(existing.username);
             passwordField.setText(existing.password);
             anonymousBox.setChecked(existing.anonymous);
-            selfSignedBox.setChecked(existing.allowSelfSigned || store.trustAllCertificates());
+            selfSignedBox.setChecked(existing.allowSelfSigned);
             legacyTlsBox.setChecked(existing.legacyTls);
             readOnlyBox.setChecked(existing.readOnly);
         } else {
@@ -384,7 +384,7 @@ public class ConnectActivity extends Activity {
                 // attempt, because a device whose TLS library does not send SNI on its own will
                 // fail against a name-based proxy no matter what else is configured.
                 sniReport = resolveSniMechanism(config);
-                FileSystem fs = FileSystems.forRemote(config, store);
+                FileSystem fs = FileSystems.connect(config, store);
                 try {
                     com.dsh.inkfiles.fs.WebDavFileSystem.ConnectReport report = null;
                     if (fs instanceof com.dsh.inkfiles.fs.WebDavFileSystem) {
@@ -677,9 +677,6 @@ public class ConnectActivity extends Activity {
             store.add(config);
         }
         store.setLastServerUrl(config.reference());
-        if (config.allowSelfSigned) {
-            store.setTrustAllCertificates(true);
-        }
         Toast.makeText(this, R.string.server_saved, Toast.LENGTH_SHORT).show();
         // MainActivity picks the new server up through lastServerUrl when it resumes.
         Intent intent = new Intent(this, MainActivity.class);

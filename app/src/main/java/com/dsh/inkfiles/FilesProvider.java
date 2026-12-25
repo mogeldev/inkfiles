@@ -8,10 +8,14 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 
-import com.dsh.inkfiles.core.Compat;
+import com.dsh.inkfiles.android.StorageUtil;
+import com.dsh.inkfiles.fs.FileSystem;
+import com.dsh.inkfiles.fs.LocalFileSystem;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Serves files the app cached or owns so that other apps can read them on API 24+.
@@ -39,27 +43,31 @@ public class FilesProvider extends ContentProvider {
     }
 
     private File resolve(Uri uri) {
+        // getPath() is already decoded, and keeps the leading slash of the file path.
         String path = uri.getPath();
-        if (path == null) {
+        if (path == null || !path.startsWith("/path/") || getContext() == null) {
             return null;
         }
-        if (path.startsWith("/path/")) {
-            path = path.substring("/path/".length());
+        File file = new File(path.substring("/path".length()));
+        // Only files the browser itself can show: the app's own folders and the storage volumes.
+        // Canonical paths with a separator appended, so neither ".." nor a sibling gets in.
+        String absolute = canonical(file);
+        if (absolute == null) {
+            return null;
         }
-        String decoded = Compat.decodeComponent(path);
-        File file = new File(decoded);
-        // Only hand out files this app owns, never arbitrary paths. The comparison is done on
-        // canonical paths with a separator appended, so "/…/cache" cannot be satisfied by a
-        // sibling called "/…/cache-elsewhere" and a ".." cannot climb out.
-        if (getContext() != null) {
-            String absolute = canonical(file);
-            if (absolute == null || !isInside(absolute, canonical(getContext().getCacheDir()))
-                    && !isInside(absolute, canonical(getContext().getFilesDir()))
-                    && !isInside(absolute, canonical(getContext().getExternalFilesDir(null)))) {
-                return null;
+        List<File> roots = new ArrayList<>();
+        roots.add(getContext().getCacheDir());
+        roots.add(getContext().getFilesDir());
+        roots.add(getContext().getExternalFilesDir(null));
+        for (FileSystem volume : StorageUtil.localVolumes(getContext())) {
+            roots.add(((LocalFileSystem) volume).getRoot());
+        }
+        for (File root : roots) {
+            if (isInside(absolute, canonical(root))) {
+                return file;
             }
         }
-        return file;
+        return null;
     }
 
     private static String canonical(File file) {

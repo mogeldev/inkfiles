@@ -190,11 +190,11 @@ public class ServerStore {
     }
 
     public boolean trustAllCertificates() {
-        return prefs.getBoolean("trustAll", false);
+        return prefs.getBoolean("trustAllServers", false);
     }
 
     public void setTrustAllCertificates(boolean value) {
-        prefs.edit().putBoolean("trustAll", value).apply();
+        prefs.edit().putBoolean("trustAllServers", value).apply();
     }
 
     /**

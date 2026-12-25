@@ -221,6 +221,8 @@
     <string name="message_clear_cache">Delete files this app cached while previewing server files?</string>
     <string name="message_unsaved">Save your changes before leaving?</string>
     <string name="saved">Saved</string>
+    <string name="read_only_refused">This connection is read-only</string>
+    <string name="not_utf8">Not a UTF-8 text file, so it opens read-only</string>
     <string name="about_heading">%1$s %2$s</string>
     <string name="about_credit">Made by mogeldev.</string>
     <string name="about_text">A file manager for Android 4.4.2 (API 19) and newer that browses local storage and WebDAV servers side by side.\n\nThe screen is monochrome on purpose. It follows Cx File Explorer: it opens on a list of locations, a header names the volume that is open above a breadcrumb of the path, every entry carries a checkbox, and whatever the selection or the clipboard can do appears in a bar at the bottom. Nothing depends on colour, so it stays readable on an e-paper panel, and the whole window can be repainted on demand to clear the traces an e-ink screen keeps.\n\nWebDAV features: browse collections (PROPFIND), download (GET), upload (PUT), create folders (MKCOL), rename and move (MOVE), delete (DELETE), plus a connection test that reports the real server response.\n\nSaved connections can be exported to a text file and imported again, by hand if you like: see "Export connections" in this menu.\n\nTLS 1.2 is enabled explicitly because Android 4.4 does not offer it by default. Self-signed certificates can be accepted per server, for private servers only.\n\nPermissions: internet access for WebDAV, storage access for local files. No data leaves the device except to servers you configure.</string>

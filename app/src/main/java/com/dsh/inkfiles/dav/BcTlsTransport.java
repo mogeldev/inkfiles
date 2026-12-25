@@ -381,7 +381,7 @@ public final class BcTlsTransport implements Transport {
                             if (read > 0) {
                                 bodyRead += read;
                             } else if (read == -1) {
-                                bodyEof = true;
+                                throw cutOff();
                             }
                             return read;
                         }
@@ -405,12 +405,15 @@ public final class BcTlsTransport implements Transport {
             return bodyStream;
         }
 
+        private IOException cutOff() {
+            return new IOException("The connection ended before the whole answer had arrived");
+        }
+
         private int readChunk(byte[] buffer, int offset, int length) throws IOException {
             if (chunkRemaining == 0) {
                 String sizeLine = readLine();
                 if (sizeLine == null) {
-                    bodyEof = true;
-                    return -1;
+                    throw cutOff();
                 }
                 int semicolon = sizeLine.indexOf(';');
                 if (semicolon >= 0) {
@@ -434,8 +437,7 @@ public final class BcTlsTransport implements Transport {
             }
             int read = in.read(buffer, offset, (int) Math.min(length, chunkRemaining));
             if (read == -1) {
-                bodyEof = true;
-                return -1;
+                throw cutOff();
             }
             chunkRemaining -= read;
             if (chunkRemaining == 0) {

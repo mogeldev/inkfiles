@@ -146,6 +146,10 @@ final class BcTlsClient extends DefaultTlsClient {
             public void notifyServerCertificate(Certificate serverCertificate) throws IOException {
                 chain = toX509(serverCertificate);
                 verifyChain();
+                if (verified && !namesHost()) {
+                    verified = false;
+                    verifyError = "the certificate was issued for another name than " + host;
+                }
                 if (!verified && !allowSelfSigned) {
                     throw new IOException("The server's certificate was not accepted"
                             + (verifyError == null ? "" : ": " + verifyError));
@@ -157,6 +161,14 @@ final class BcTlsClient extends DefaultTlsClient {
                 return null; // no client certificate authentication
             }
         };
+    }
+
+    private boolean namesHost() throws IOException {
+        try {
+            return HostNames.matches(chain[0].getSubjectAlternativeNames(), host);
+        } catch (java.security.cert.CertificateParsingException e) {
+            throw new IOException("Could not read the server's certificate: " + e, e);
+        }
     }
 
     private static X509Certificate[] toX509(Certificate certificate) throws IOException {

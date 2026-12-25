@@ -9,7 +9,6 @@ import org.xml.sax.SAXException;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.StringReader;
 import java.io.UnsupportedEncodingException;
 import java.text.ParseException;
@@ -94,16 +93,6 @@ public final class DavParser {
         }
     }
 
-    public static Document parse(InputStream in) throws IOException {
-        try {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(true);
-            DocumentBuilder builder = factory.newDocumentBuilder();
-            return builder.parse(in);
-        } catch (Exception e) {
-            throw new IOException("Cannot parse WebDAV XML response: " + e, e);
-        }
-    }
 
     /**
      * @param includeSelf true to keep the entry that describes the requested collection itself
@@ -129,27 +118,13 @@ public final class DavParser {
         for (Element response : responses) {
             Resource resource = parseResponse(response);
             if (resource != null && resource.href != null) {
-                if (!includeSelf && resource.collection && isSelfEntry(resource)) {
-                    continue;
-                }
                 out.add(resource);
             }
-        }
-        if (!includeSelf) {
-            out = dropFirstIfSelf(out);
         }
         return out;
     }
 
-    private static List<Resource> dropFirstIfSelf(List<Resource> in) {
-        // The self entry is normally first, but only drop it when there is something
-        // else to show, otherwise an empty directory would look like an error.
-        return in;
-    }
 
-    private static boolean isSelfEntry(Resource r) {
-        return false;
-    }
 
     private static Resource parseResponse(Element response) {
         Resource r = new Resource();

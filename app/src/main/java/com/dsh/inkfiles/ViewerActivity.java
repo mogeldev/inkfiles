@@ -32,12 +32,16 @@ import com.dsh.inkfiles.data.ServerStore;
 import com.dsh.inkfiles.fs.Entry;
 import com.dsh.inkfiles.fs.FileSystem;
 import com.dsh.inkfiles.fs.LocalFileSystem;
+import com.dsh.inkfiles.fs.ReadOnlyFileSystem;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
 import java.util.List;
 
 /**
@@ -80,6 +84,8 @@ public class ViewerActivity extends Activity {
     private boolean editing;
     private boolean dirty;
     private boolean savedSomething;
+    /** Set when saving must not be offered: a read-only connection, or bytes that are not UTF-8. */
+    private boolean locked;
 
     private byte[] data;
     private Bitmap bitmap;
@@ -252,8 +258,13 @@ public class ViewerActivity extends Activity {
                 } else if (isBinary()) {
                     showBinaryNotice(null);
                 } else {
-                    boolean asEditor = editing || looksLikeText();
-                    showText(decodeText(result), asEditor);
+                    boolean utf8 = isUtf8(result);
+                    if (!utf8) {
+                        // Saving would replace every byte it could not decode.
+                        Toast.makeText(ViewerActivity.this, R.string.not_utf8, Toast.LENGTH_LONG).show();
+                    }
+                    locked = !utf8 || fs instanceof ReadOnlyFileSystem;
+                    showText(decodeText(result), !locked && (editing || looksLikeText()));
                 }
             }
         }.execute();
@@ -282,6 +293,15 @@ public class ViewerActivity extends Activity {
 
     private boolean looksLikeText() {
         return MimeUtil.isTextLike(mime, name);
+    }
+
+    private static boolean isUtf8(byte[] raw) {
+        try {
+            Charset.forName("UTF-8").newDecoder().decode(ByteBuffer.wrap(raw));
+            return true;
+        } catch (CharacterCodingException e) {
+            return false;
+        }
     }
 
     private String decodeText(byte[] raw) {
@@ -317,6 +337,10 @@ public class ViewerActivity extends Activity {
     }
 
     private void openWithOtherApp() {
+        if (data == null && !(fs instanceof LocalFileSystem)) {
+            showError("The file was not loaded, so it cannot be passed on. Download it first.");
+            return;
+        }
         File target;
         try {
             if (fs instanceof LocalFileSystem) {
@@ -326,7 +350,7 @@ public class ViewerActivity extends Activity {
                         Compat.extensionOf(name));
                 OutputStream out = new FileOutputStream(target);
                 try {
-                    out.write(data == null ? new byte[0] : data);
+                    out.write(data);
                 } finally {
                     out.close();
                 }
@@ -346,7 +370,7 @@ public class ViewerActivity extends Activity {
         }
     }
 
-    private void save() {
+    private void save(final boolean close) {
         if (!editing && editView.getVisibility() != View.VISIBLE) {
             return;
         }
@@ -363,12 +387,7 @@ public class ViewerActivity extends Activity {
         new BackgroundTask<Void, Boolean>(this) {
             @Override
             protected Boolean run(Void param) throws Exception {
-                OutputStream out = fs.openOutput(path, payload.length);
-                try {
-                    out.write(payload);
-                } finally {
-                    out.close();
-                }
+                fs.replace(path, payload);
                 return Boolean.TRUE;
             }
 
@@ -381,9 +400,14 @@ public class ViewerActivity extends Activity {
                     return;
                 }
                 data = payload;
-                dirty = false;
+                // Typing may have gone on while the write ran.
+                dirty = !text.equals(editView.getText().toString());
                 savedSomething = true;
+                setResult(RESULT_OK);
                 Toast.makeText(ViewerActivity.this, R.string.saved, Toast.LENGTH_SHORT).show();
+                if (close && !dirty) {
+                    finish();
+                }
             }
         }.execute();
     }
@@ -405,7 +429,7 @@ public class ViewerActivity extends Activity {
         if (editView != null && editView.getVisibility() == View.VISIBLE) {
             menu.add(Menu.NONE, 1, 0, R.string.action_save);
             menu.add(Menu.NONE, 2, 1, R.string.action_cancel_edit);
-        } else if (!isBinary() && bitmap == null && textView.getVisibility() == View.VISIBLE) {
+        } else if (!isBinary() && !locked && bitmap == null && textView.getVisibility() == View.VISIBLE) {
             menu.add(Menu.NONE, 3, 0, R.string.action_edit);
         }
         menu.add(Menu.NONE, 4, 2, R.string.action_open_with);
@@ -416,12 +440,13 @@ public class ViewerActivity extends Activity {
     public boolean onOptionsItemSelected(MenuItem item) {
         switch (item.getItemId()) {
             case android.R.id.home:
-                finish();
+                onBackPressed(); // asks about unsaved changes
                 return true;
             case 1:
-                save();
+                save(false);
                 return true;
             case 2:
+                dirty = false;
                 showText(decodeText(data == null ? new byte[0] : data), false);
                 return true;
             case 3:
@@ -444,8 +469,7 @@ public class ViewerActivity extends Activity {
                     .setPositiveButton(R.string.action_save, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
-                            save();
-                            finish();
+                            save(true); // closes only once the write has worked
                         }
                     })
                     .setNegativeButton(R.string.action_discard, new DialogInterface.OnClickListener() {

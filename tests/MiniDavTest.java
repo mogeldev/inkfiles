@@ -1,4 +1,7 @@
 import com.dsh.inkfiles.core.FileOps;
+import com.dsh.inkfiles.fs.ReadOnlyFileSystem;
+import com.dsh.inkfiles.dav.HostNames;
+import com.dsh.inkfiles.android.TransferTask;
 import com.dsh.inkfiles.core.JvmNames;
 import com.dsh.inkfiles.core.MimeUtil;
 import com.dsh.inkfiles.core.ZipUtil;
@@ -123,6 +126,7 @@ public final class MiniDavTest {
             testAesCmac();
             testTlsFallback(base);
             testConnectReport(base);
+            testDataSafety(base);
         } finally {
             server.stop();
         }
@@ -135,6 +139,127 @@ public final class MiniDavTest {
         if (!failures.isEmpty()) {
             System.exit(1);
         }
+    }
+
+    // ------------------------------------------------------- passwords and lost files
+
+    private interface Attempt {
+        void run() throws Exception;
+    }
+
+    private static void checkFails(Attempt attempt, String what) {
+        try {
+            attempt.run();
+            check(false, what);
+        } catch (Exception expected) {
+            check(true, what);
+        }
+    }
+
+    private static void write(File file, String text) throws IOException {
+        java.nio.file.Files.write(file.toPath(), text.getBytes("UTF-8"));
+    }
+
+    private static List<java.util.List<?>> names(Object... typeAndName) {
+        List<java.util.List<?>> out = new ArrayList<>();
+        for (int i = 0; i < typeAndName.length; i += 2) {
+            out.add(java.util.Arrays.asList(typeAndName[i], typeAndName[i + 1]));
+        }
+        return out;
+    }
+
+    private static void testDataSafety(final String base) throws Exception {
+        section("data safety");
+
+        // Certificates and logins.
+        check(HostNames.matches(names(2, "nas.example.com"), "NAS.example.com"), "exact name");
+        check(HostNames.matches(names(2, "*.example.com"), "nas.example.com"), "wildcard");
+        check(!HostNames.matches(names(2, "*.example.com"), "a.b.example.com"), "one label only");
+        check(!HostNames.matches(names(2, "*.com"), "example.com"), "no wildcard over a suffix");
+        check(!HostNames.matches(names(2, "evil.test"), "nas.example.com"), "other name refused");
+        check(HostNames.matches(names(7, "127.0.0.1"), "127.0.0.1"), "IP entry");
+        check(!HostNames.matches(names(2, "127.0.0.1"), "127.0.0.1"), "IP needs an IP entry");
+        check(!HostNames.matches(null, "nas"), "no names, no match");
+        check(DavClient.mayLogInAt("https://a.example.com/x", "https://a.example.com:443/y"), "same origin");
+        check(DavClient.mayLogInAt("http://a.example.com/", "https://a.example.com/"), "upgrade to https");
+        check(!DavClient.mayLogInAt("https://a.example.com/", "http://a.example.com/"), "no downgrade");
+        check(!DavClient.mayLogInAt("https://a.example.com/", "https://b.example.com/"), "other host");
+        check(!DavClient.mayLogInAt("https://a.example.com/", "https://a.example.com:8443/"), "other port");
+
+        // Local files.
+        File root = Files.createTempDir("davtest-safety");
+        final LocalFileSystem local = new LocalFileSystem(root, "Local", "storage");
+        write(new File(root, "n.txt"), "keep");
+        write(new File(root, " n.txt"), "remove");
+        local.delete("/ n.txt");
+        check(new File(root, "n.txt").exists(), "a leading space names another file");
+
+        local.replace("/n.txt", "new".getBytes("UTF-8"));
+        checkEquals(3L, new File(root, "n.txt").length(), "replace wrote the new content");
+        checkEquals(1, root.list().length, "replace left no temporary file");
+
+        new File(root, "a/b").mkdirs();
+        checkFails(() -> FileOps.copy(local, local.stat("/a"), local, "/a/b/a", null), "copy into itself");
+        check(!new File(root, "a/b/a").exists(), "nothing was created");
+
+        for (final String bad : new String[]{"..", "..\\x", "a/b"}) {
+            final Entry hostile = new Entry(local, "/n.txt", bad, false, 3L, 0L, null, null);
+            checkFails(() -> FileOps.copy(local, hostile, local, "/a/" + bad, null), "unsafe name " + bad);
+        }
+
+        TransferTask.Result moved = new TransferTask().transfer(local,
+                Collections.singletonList(local.stat("/n.txt")), local, "/", true, false, null);
+        checkEquals(1, moved.succeeded, "move to the same folder");
+        check(new File(root, "n.txt").exists(), "and the name stayed");
+
+        checkFails(() -> ZipUtil.zip(local, Collections.singletonList(local.stat("/n.txt")), "/n.zip",
+                "n.zip", new TransferListener() {
+                    @Override
+                    public boolean onProgress(long transferred, long total) {
+                        return false;
+                    }
+
+                    @Override
+                    public boolean isCancelled() {
+                        return true;
+                    }
+                }), "cancelled zip");
+        check(!new File(root, "n.zip").exists(), "no partial archive");
+
+        final FileSystem readOnly = new ReadOnlyFileSystem(local);
+        checkFails(() -> readOnly.delete("/n.txt"), "read-only delete");
+        checkFails(() -> readOnly.replace("/n.txt", new byte[0]), "read-only save");
+        check(new File(root, "n.txt").exists(), "read-only kept the file");
+
+        // WebDAV.
+        final WebDavFileSystem dav = newFs(base);
+        dav.mkdir("/safety");
+        dav.replace("/safety/one.txt", "one".getBytes("UTF-8"));
+        dav.replace("/safety/two.txt", "two".getBytes("UTF-8"));
+        checkFails(() -> dav.rename("/safety/one.txt", "two.txt"), "rename onto an existing file");
+        check(dav.exists("/safety/one.txt") && dav.exists("/safety/two.txt"), "both files survived");
+
+        final WebDavFileSystem unreachable = newFs("http://127.0.0.1:1/dav");
+        checkFails(() -> FileOps.uniqueTargetName(unreachable, "/", "x"), "a failed check is not a free name");
+
+        // A server that hangs up half way through a file.
+        final java.net.ServerSocket half = new java.net.ServerSocket(0);
+        Thread answer = new Thread(() -> {
+            try (java.net.Socket socket = half.accept()) {
+                socket.getInputStream().read(new byte[4096]);
+                socket.getOutputStream().write(
+                        "HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nshort".getBytes("UTF-8"));
+            } catch (IOException ignored) {
+                // the assertion below reports what went wrong
+            }
+        });
+        answer.start();
+        final com.dsh.inkfiles.dav.BcTlsTransport transport =
+                new com.dsh.inkfiles.dav.BcTlsTransport("MiniDavTest/1.0", null, false, false);
+        checkFails(() -> transport.open("GET", "http://127.0.0.1:" + half.getLocalPort() + "/f")
+                .readTo(new ByteArrayOutputStream(), null), "cut off download");
+        answer.join();
+        half.close();
     }
 
     // ------------------------------------------------------------- assertions
@@ -244,7 +369,7 @@ public final class MiniDavTest {
         checkEquals("plain.txt", DavClient.encodePathSegment("plain.txt"), "unreserved kept");
         checkEquals("a%20b", DavClient.encodePathSegment("a b"), "space encoded");
         checkEquals("100%25", DavClient.encodePathSegment("100%"), "lone percent escaped");
-        checkEquals("a%20b", DavClient.encodePathSegment("a%20b"), "existing escape preserved");
+        checkEquals("a%2520b", DavClient.encodePathSegment("a%20b"), "a % in a name is literal");
         checkEquals("/a/b", DavClient.normalizePath("a//b/"), "path normalised");
         checkEquals("/x", DavClient.normalizePath("http://host/x"), "url reduced to path");
         checkEquals("Basic dXNlcjpwYXNz", "Basic " + Base64.encode("user:pass".getBytes()),
@@ -833,7 +958,7 @@ public final class MiniDavTest {
         fs.writeFile("/src/two.txt", new ByteArrayInputStream("second".getBytes("UTF-8")), 6, null);
 
         List<Entry> entries = fs.list("/src", true);
-        long written = ZipUtil.zip(fs, entries, "/bundle.zip", "bundle.zip");
+        long written = ZipUtil.zip(fs, entries, "/bundle.zip", "bundle.zip", null);
         check(written > 0, "zip bytes written: " + written);
         check(fs.exists("/bundle.zip"), "zip file created");
 
@@ -1555,6 +1680,11 @@ public final class MiniDavTest {
                 target = target.substring("/dav/root".length());
             }
             target = URLDecoder.decode(target, "UTF-8");
+            if ("F".equals(exchange.getRequestHeaders().getFirst("Overwrite"))
+                    && (files.containsKey(target) || isCollection(target))) {
+                send(exchange, 412, "text/plain", new byte[0]);
+                return;
+            }
             if (!files.containsKey(from)) {
                 if (isCollection(from)) {
                     // Copy or move a whole collection: recreate the tree.

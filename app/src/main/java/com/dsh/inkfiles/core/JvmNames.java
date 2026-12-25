@@ -14,7 +14,8 @@ public final class JvmNames {
         if (path == null) {
             return "/";
         }
-        String p = path.trim().replace('\\', '/');
+        // Spaces are part of a name: trimming them would aim delete or rename at another file.
+        String p = path.replace('\\', '/');
         if (p.isEmpty()) {
             return "/";
         }
@@ -32,7 +33,7 @@ public final class JvmNames {
 
     public static String join(String parent, String child) {
         String base = normalize(parent);
-        String name = child == null ? "" : child.trim();
+        String name = child == null ? "" : child;
         if (name.startsWith("/")) {
             return normalize(name);
         }
@@ -83,6 +84,12 @@ public final class JvmNames {
 
     public interface Exists {
         boolean exists(String name);
+    }
+
+    /** False for a name that would lead a copy out of its target folder. */
+    public static boolean isSafeName(String name) {
+        return name != null && !name.isEmpty() && !".".equals(name) && !"..".equals(name)
+                && name.indexOf('/') < 0 && name.indexOf('\\') < 0;
     }
 
     public static boolean isBlank(String s) {

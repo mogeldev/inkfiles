@@ -116,7 +116,7 @@ if exist "%ASSETS%" set "ASSETFLAG=-A "%ASSETS%""
   --java "%GEN%" ^
   --min-sdk-version 19 ^
   --target-sdk-version 19 ^
-  --version-code 1 --version-name 1.0 ^
+  --version-code 2 --version-name 1.1 ^
   %ASSETFLAG% ^
   "%BUILD%\res.zip" || exit /b 1
 

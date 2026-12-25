@@ -2,6 +2,7 @@ package com.dsh.inkfiles.core;
 
 import com.dsh.inkfiles.fs.Entry;
 import com.dsh.inkfiles.fs.FileSystem;
+import com.dsh.inkfiles.fs.TransferListener;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,25 +19,37 @@ public final class ZipUtil {
     }
 
     /** Zips {@code entries} into {@code target} on the same file system. */
-    public static long zip(FileSystem fs, List<Entry> entries, String targetPath, String baseName)
-            throws IOException {
+    public static long zip(FileSystem fs, List<Entry> entries, String targetPath, String baseName,
+                           TransferListener listener) throws IOException {
         OutputStream raw = fs.openOutput(targetPath, -1);
         ZipOutputStream zip = new ZipOutputStream(raw);
         zip.setLevel(Deflater.DEFAULT_COMPRESSION);
         long written = 0;
+        boolean complete = false;
         try {
             for (Entry entry : entries) {
-                written += addEntry(fs, entry, entry.name, zip, 0);
+                written += addEntry(fs, entry, entry.name, zip, 0, listener);
             }
-        } finally {
-            zip.finish();
             zip.close();
+            complete = true;
+        } finally {
+            if (!complete) {
+                FileOps.closeQuietly(zip);
+                fs.delete(targetPath); // a partial archive would look like a finished one
+            }
         }
         return written;
     }
 
-    private static long addEntry(FileSystem fs, Entry entry, String path, ZipOutputStream zip, int depth)
-            throws IOException {
+    private static void checkCancelled(TransferListener listener) throws IOException {
+        if (listener != null && listener.isCancelled()) {
+            throw new IOException("Cancelled");
+        }
+    }
+
+    private static long addEntry(FileSystem fs, Entry entry, String path, ZipOutputStream zip, int depth,
+                                 TransferListener listener) throws IOException {
+        checkCancelled(listener);
         if (depth > 64) {
             return 0;
         }
@@ -46,9 +59,12 @@ public final class ZipUtil {
             zip.putNextEntry(dirEntry);
             zip.closeEntry();
             long total = 0;
-            List<Entry> children = fs.list(entry.path, true);
+            List<Entry> children = fs.listAll(entry.path);
             for (Entry child : children) {
-                total += addEntry(fs, child, path + "/" + child.name, zip, depth + 1);
+                if (!JvmNames.isSafeName(child.name)) {
+                    throw new IOException("Refusing the unsafe name \"" + child.name + "\"");
+                }
+                total += addEntry(fs, child, path + "/" + child.name, zip, depth + 1, listener);
             }
             return total;
         }
@@ -63,6 +79,7 @@ public final class ZipUtil {
             int read;
             long total = 0;
             while ((read = in.read(buffer)) != -1) {
+                checkCancelled(listener);
                 zip.write(buffer, 0, read);
                 total += read;
             }

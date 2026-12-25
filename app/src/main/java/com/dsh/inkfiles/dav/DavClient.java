@@ -37,6 +37,8 @@ public class DavClient {
      * instead of being handed to the parser half-read.</p>
      */
     private static final int MAX_PARSED_BODY = 8 * 1024 * 1024;
+    /** Cap for a whole file held in memory, for the viewer and server to server copies. */
+    private static final int MAX_FILE_BODY = 48 * 1024 * 1024;
 
 
     public static final String PROPFIND_BODY =
@@ -161,7 +163,7 @@ public class DavClient {
                     factory = ReflectiveTransport.INSTANCE;
                 }
                 transport = factory.create("DshWebDavFileManager/1.0 (Android)",
-                        authorization, allowSelfSigned, legacyTls);
+                        null, allowSelfSigned, legacyTls);
                 if (transport == null) {
                     throw new IllegalStateException("No HTTP transport registered");
                 }
@@ -263,7 +265,9 @@ public class DavClient {
 
     /** GET into memory; intended for the viewer, not for large files. */
     public byte[] getBytes(String path) throws IOException {
-        Result result = execute("GET", path, headers("Accept-Encoding", "identity"), null, new Transfer(null, null));
+        Transfer transfer = new Transfer(null, null);
+        transfer.limit = MAX_FILE_BODY;
+        Result result = execute("GET", path, headers("Accept-Encoding", "identity"), null, transfer);
         if (!result.ok()) {
             throw fail(result, path);
         }
@@ -358,22 +362,12 @@ public class DavClient {
         checkSuccess(result, from);
     }
 
-    /** MOVE using an absolute destination URL, as some servers require. */
-    public void moveToUrl(String from, String destinationUrl, boolean overwrite) throws IOException {
-        Result result = execute("MOVE", from, absoluteDestinationHeaders(destinationUrl, overwrite),
-                null, new Transfer(null, null));
-        checkSuccess(result, from);
-    }
 
     private List<String[]> destinationHeaders(String to, boolean overwrite) {
         return headers("Destination", urlFor(to), "Overwrite", overwrite ? "T" : "F",
                 "Depth", "infinity");
     }
 
-    private List<String[]> absoluteDestinationHeaders(String destinationUrl, boolean overwrite) {
-        return headers("Destination", requireHttpUrl(destinationUrl), "Overwrite", overwrite ? "T" : "F",
-                "Depth", "infinity");
-    }
 
     /** True when the resource exists (PROPFIND Depth 0 returns 207). */
     public boolean exists(String path) throws IOException {
@@ -395,6 +389,7 @@ public class DavClient {
         final Progress progress;
         InputStream source;
         long length = -1L;
+        int limit = MAX_PARSED_BODY;
 
         Transfer(OutputStream sink, Progress progress) {
             this.sink = sink;
@@ -467,7 +462,7 @@ public class DavClient {
                     Transport.Call call = transport().open(currentMethod, url);
                     try {
                         call.timeout(connectTimeoutMs, readTimeoutMs);
-                        if (authorization != null) {
+                        if (authorization != null && mayLogInAt(urlFor("/"), url)) {
                             call.header("Authorization", authorization);
                         }
                         for (String[] header : headers) {
@@ -521,7 +516,7 @@ public class DavClient {
                             // Read to parse, or read to show? A body that is parsed has to be
                             // whole; an error page only has to be recognisable.
                             boolean parsed = status < 400;
-                            int limit = parsed ? MAX_PARSED_BODY : MAX_ERROR_BODY;
+                            int limit = parsed ? transfer.limit : MAX_ERROR_BODY;
                             responseBody = finished.readBytes(limit);
                             if (parsed && responseBody.length >= limit) {
                                 throw new IOException(oversizedBody(method, path, status, finished,
@@ -642,10 +637,11 @@ public class DavClient {
     private static String oversizedBody(String method, String path, int status,
                                         Transport.Call call, int read, int limit) {
         StringBuilder sb = new StringBuilder();
-        sb.append("The listing for ").append(path).append(" is larger than ")
+        boolean file = "GET".equals(method);
+        sb.append(file ? "The file " : "The listing for ").append(path).append(" is larger than ")
                 .append(limit / (1024 * 1024)).append(" MB, which is more than this device can ")
-                .append("hold as one document. Open a subfolder, or use a collection with fewer ")
-                .append("entries.");
+                .append(file ? "hold in memory. Download it instead."
+                        : "hold as one document. Open a subfolder, or use a collection with fewer entries.");
         sb.append(" [").append(method).append(' ').append(path).append(" answered ").append(status);
         String type = safeHeader(call, "Content-Type");
         if (type != null && !type.isEmpty()) {
@@ -748,7 +744,7 @@ public class DavClient {
         if (path == null) {
             return "/";
         }
-        String p = path.trim();
+        String p = path;
         if (p.isEmpty()) {
             return "/";
         }
@@ -770,7 +766,7 @@ public class DavClient {
         return p;
     }
 
-    /** Percent-encodes one path segment, leaving already-encoded triplets alone. */
+    /** Percent-encodes one path segment. It is a file name, so a % in it is a literal %. */
     public static String encodePathSegment(String segment) {
         StringBuilder out = new StringBuilder(segment.length() + 8);
         byte[] bytes;
@@ -786,9 +782,6 @@ public class DavClient {
                     || c == '$' || c == ',' || c == ';' || c == '!' || c == '*' || c == '\''
                     || c == '(' || c == ')') {
                 out.append(c);
-            } else if (c == '%' && i + 2 < bytes.length && isHex((char) bytes[i + 1]) && isHex((char) bytes[i + 2])) {
-                out.append('%').append((char) bytes[i + 1]).append((char) bytes[i + 2]);
-                i += 2;
             } else {
                 out.append('%');
                 out.append(Character.toUpperCase(Character.forDigit((b >> 4) & 0xF, 16)));
@@ -798,13 +791,22 @@ public class DavClient {
         return out.toString();
     }
 
-    private static boolean isHex(char c) {
-        return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F';
-    }
-
     private static boolean isUnreserved(char c) {
         return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
                 || c == '-' || c == '.' || c == '_' || c == '~';
+    }
+
+    /** Same scheme, host and port as the saved address, or its upgrade from http to https. */
+    public static boolean mayLogInAt(String saved, String target) throws IOException {
+        URL a = new URL(saved);
+        URL b = new URL(target);
+        if (!a.getHost().equalsIgnoreCase(b.getHost())) {
+            return false;
+        }
+        int from = a.getPort() > 0 ? a.getPort() : a.getDefaultPort();
+        int to = b.getPort() > 0 ? b.getPort() : b.getDefaultPort();
+        return a.getProtocol().equalsIgnoreCase(b.getProtocol()) ? from == to
+                : "https".equalsIgnoreCase(b.getProtocol()) && from == 80 && to == 443;
     }
 
     private static boolean isRedirect(int status) {

@@ -101,8 +101,6 @@ public class SettingsActivity extends Activity {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         long freed = deleteRecursive(getCacheDir());
-                        File viewer = new File(getCacheDir(), "viewer");
-                        freed += deleteRecursive(viewer);
                         Toast.makeText(SettingsActivity.this,
                                 "Freed " + Format.bytes(freed), Toast.LENGTH_SHORT).show();
                     }

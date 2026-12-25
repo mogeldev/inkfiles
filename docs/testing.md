@@ -41,14 +41,14 @@ the data from the source directly instead of using `openInput`. `LocalFileSystem
 in blocks without loading the file into memory.
 
 `WebDavFileSystem.openInput` must return an `InputStream` that the caller reads at its own pace.
-It therefore buffers the file, limited by `DavClient.MAX_PARSED_BODY` (8 MB). Before
+It therefore buffers the file, limited by `DavClient.MAX_FILE_BODY` (48 MB). Before
 `StreamTarget` existed, copying a 157 MB PDF to local storage stopped at 8 MB with an error message
 about listings.
 
 Current state:
 
 - Copies where source and target are both WebDAV (same or different server) are buffered and
-  fail for files larger than 8 MB.
+  fail for files larger than 48 MB.
 - Copies to WebDAV from local storage or SMB use the stream of the source (`FileInputStream`,
   `SmbFileInputStream`); `WebDavFileSystem.writeFile` sends it with a chunked PUT.
 

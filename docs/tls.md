@@ -8,7 +8,8 @@ for analysing failed connections.
 HTTPS uses the TLS client of BouncyCastle instead of the platform implementation:
 
 - `BcTlsClient` offers the cipher suites, sends SNI and validates the certificate chain against
-  the trust anchors of the device.
+  the trust anchors of the device. The certificate must also list the host name or IP address
+  (`HostNames`).
 - `BcTlsTransport` implements HTTP/1.1 over this connection: streamed request bodies, responses
   with `Content-Length`, chunked transfer encoding and gzip.
 - Plain `http://` uses `HttpUrlTransport` (`HttpURLConnection`).
@@ -103,7 +104,7 @@ BouncyCastle sends SNI itself, so this only affects the platform implementation.
 
 ### Diagnostic report
 
-`SslCompat.capture()` records protocol, cipher suite, server certificate and verification result
+`BcTlsTransport` records protocol, cipher suite, server certificate and verification result
 of each HTTPS connection. The connection test shows this information together with the
 capabilities of the device:
 

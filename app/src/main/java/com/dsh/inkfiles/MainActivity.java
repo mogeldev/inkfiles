@@ -45,10 +45,10 @@ import com.dsh.inkfiles.core.ZipUtil;
 import com.dsh.inkfiles.data.ConnectionFile;
 import com.dsh.inkfiles.data.ServerConfig;
 import com.dsh.inkfiles.data.ServerStore;
-import com.dsh.inkfiles.dav.SslCompat;
 import com.dsh.inkfiles.fs.Entry;
 import com.dsh.inkfiles.fs.FileSystem;
 import com.dsh.inkfiles.fs.LocalFileSystem;
+import com.dsh.inkfiles.fs.ReadOnlyFileSystem;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -177,7 +177,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        SslCompat.installGlobalTlsFallback();
         if (getActionBar() != null) {
             getActionBar().setDisplayHomeAsUpEnabled(true);
         }
@@ -668,6 +667,9 @@ public class MainActivity extends Activity {
         // Listings are slow enough over WebDAV that two of them can overlap. Each one carries the
         // number it was started with, and only the newest is allowed to touch the list.
         final int generation = ++listingGeneration;
+        final FileSystem fs = currentFs;
+        final String path = currentPath;
+        final boolean hidden = store.showHidden();
         new BackgroundTask<Void, List<Entry>>(this) {
             private Exception error;
             private long freeSpace = -1L;
@@ -676,12 +678,12 @@ public class MainActivity extends Activity {
             @Override
             protected List<Entry> run(Void param) throws Exception {
                 try {
-                    List<Entry> entries = currentFs.list(currentPath, store.showHidden());
+                    List<Entry> entries = fs.list(path, hidden);
                     // Read the space figures here, not in done(): they are requests to the server
                     // when the file system is remote, and done() runs on the UI thread.
                     try {
-                        freeSpace = currentFs.getFreeSpace();
-                        totalSpace = currentFs.getTotalSpace();
+                        freeSpace = fs.getFreeSpace();
+                        totalSpace = fs.getTotalSpace();
                     } catch (Exception ignored) {
                         freeSpace = -1L; // a server without quota support is not a failure
                         totalSpace = -1L;
@@ -720,7 +722,8 @@ public class MainActivity extends Activity {
                 // traces of, so this is where a refresh is worth its cost.
                 EinkRefresh.flashWhenEnabled(MainActivity.this, store.einkFlash());
             }
-        }.execute();
+            // Not the default serial queue: there one hanging server holds up every folder.
+        }.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR);
     }
 
     /**
@@ -957,24 +960,31 @@ public class MainActivity extends Activity {
         final List<String> labels = new ArrayList<>();
         final List<Integer> ids = new ArrayList<>();
         Entry first = selected.get(0);
+        boolean writable = !(currentFs instanceof ReadOnlyFileSystem);
         labels.add(getString(R.string.action_open));
         ids.add(ACTION_OPEN);
         if (selected.size() == 1 && !first.directory) {
             labels.add(getString(R.string.action_view));
             ids.add(ACTION_VIEW);
-            labels.add(getString(R.string.action_edit));
-            ids.add(ACTION_EDIT);
+            if (writable) {
+                labels.add(getString(R.string.action_edit));
+                ids.add(ACTION_EDIT);
+            }
         }
         labels.add(getString(R.string.action_copy));
         ids.add(ACTION_COPY);
-        labels.add(getString(R.string.action_move));
-        ids.add(ACTION_MOVE);
-        if (selected.size() == 1) {
+        if (writable) {
+            labels.add(getString(R.string.action_move));
+            ids.add(ACTION_MOVE);
+        }
+        if (writable && selected.size() == 1) {
             labels.add(getString(R.string.action_rename));
             ids.add(ACTION_RENAME);
         }
-        labels.add(getString(R.string.action_delete));
-        ids.add(ACTION_DELETE);
+        if (writable) {
+            labels.add(getString(R.string.action_delete));
+            ids.add(ACTION_DELETE);
+        }
         if (currentFs != null && currentFs.isRemote()) {
             labels.add(getString(R.string.action_download));
             ids.add(ACTION_DOWNLOAD);
@@ -1069,6 +1079,9 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------ file actions
 
     private void editEntry(Entry entry) {
+        if (refuseReadOnly(currentFs)) {
+            return;
+        }
         startActivityForResult(viewerIntent(entry, entry.mimeType, true, false), REQUEST_VIEWER);
     }
 
@@ -1081,6 +1094,9 @@ public class MainActivity extends Activity {
      * until the entries are pasted or the clipboard is dropped.</p>
      */
     private void setClipboard(List<Entry> entries, boolean cut) {
+        if (cut && refuseReadOnly(currentFs)) {
+            return;
+        }
         clipboard = new ArrayList<>(entries);
         FileSystem previous = clipboardFs;
         clipboardFs = currentFs;
@@ -1114,6 +1130,9 @@ public class MainActivity extends Activity {
         final List<Entry> items = new ArrayList<>(clipboard);
         final FileSystem sourceFs = clipboardFs;
         final boolean move = clipboardCut;
+        if (refuseReadOnly(currentFs) || move && refuseReadOnly(sourceFs)) {
+            return;
+        }
         final FileSystem targetFs = currentFs;
         final String targetDir = currentPath;
 
@@ -1167,6 +1186,15 @@ public class MainActivity extends Activity {
         startTask(task);
     }
 
+    /** Says so and returns true when {@code fs} is a connection that must not be changed. */
+    private boolean refuseReadOnly(FileSystem fs) {
+        if (fs instanceof ReadOnlyFileSystem) {
+            showMessage(getString(R.string.read_only_refused));
+            return true;
+        }
+        return false;
+    }
+
     /** Puts the transfer page on screen and arms its cancel button. */
     private void beginTransfer(int titleRes, String from, String to, int itemCount) {
         cancelled = false;
@@ -1199,6 +1227,9 @@ public class MainActivity extends Activity {
     }
 
     private void promptRename(final Entry entry) {
+        if (refuseReadOnly(currentFs)) {
+            return;
+        }
         final EditText input = new EditText(this);
         input.setText(entry.name);
         input.setSelection(entry.name.length());
@@ -1228,6 +1259,9 @@ public class MainActivity extends Activity {
     }
 
     private void confirmDelete(final List<Entry> entries) {
+        if (refuseReadOnly(currentFs)) {
+            return;
+        }
         AppDialogs.builder(this)
                 .setTitle(R.string.action_delete)
                 .setMessage("Delete " + Format.count(entries.size(), "item") + " permanently?"
@@ -1354,14 +1388,31 @@ public class MainActivity extends Activity {
     private void zipSelection(final List<Entry> entries) {
         final List<Entry> items = new ArrayList<>(entries);
         String suggested = items.size() == 1 ? JvmNames.splitExtension(items.get(0).name)[0] + ".zip" : "archive.zip";
-        final String name = FileOps.uniqueTargetName(currentFs, currentPath, suggested);
+        final String name;
+        try {
+            name = FileOps.uniqueTargetName(currentFs, currentPath, suggested);
+        } catch (IOException e) {
+            showError("Zip failed: " + TransferTask.message(e));
+            return;
+        }
         final FileSystem fs = currentFs;
         beginTransfer(R.string.transfer_zipping, sourceLabel(fs, items),
                 locationOf(fs, JvmNames.join(currentPath, name)), items.size());
         final BackgroundTask<Void, Long> task = new BackgroundTask<Void, Long>(this) {
             @Override
             protected Long run(Void param) throws Exception {
-                return ZipUtil.zip(fs, items, JvmNames.join(currentPath, name), name);
+                return ZipUtil.zip(fs, items, JvmNames.join(currentPath, name), name,
+                        new com.dsh.inkfiles.fs.TransferListener() {
+                            @Override
+                            public boolean onProgress(long transferred, long total) {
+                                return !cancelled;
+                            }
+
+                            @Override
+                            public boolean isCancelled() {
+                                return cancelled;
+                            }
+                        });
             }
 
             @Override
@@ -1369,6 +1420,11 @@ public class MainActivity extends Activity {
                 transferPanel.hide();
                 adapter.clearSelection();
                 updateSelectionBar();
+                if (cancelled) {
+                    showMessage(getString(R.string.transfer_cancelled));
+                    refresh();
+                    return;
+                }
                 if (failure != null) {
                     showError("Zip failed: " + TransferTask.message(failure));
                     return;
@@ -1408,7 +1464,7 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------- new content
 
     private void promptNewFolder() {
-        if (currentFs == null) {
+        if (currentFs == null || refuseReadOnly(currentFs)) {
             return;
         }
         final EditText input = new EditText(this);
@@ -1437,6 +1493,9 @@ public class MainActivity extends Activity {
     }
 
     private void promptNewFile() {
+        if (currentFs == null || refuseReadOnly(currentFs)) {
+            return;
+        }
         final EditText input = new EditText(this);
         input.setHint("notes.txt");
         AppDialogs.builder(this)
@@ -1449,11 +1508,25 @@ public class MainActivity extends Activity {
                         if (name.isEmpty()) {
                             return;
                         }
-                        Entry placeholder = new Entry(currentFs, JvmNames.join(currentPath, name), name,
-                                false, -1L, System.currentTimeMillis(),
+                        final Entry placeholder = new Entry(currentFs, JvmNames.join(currentPath, name),
+                                name, false, -1L, System.currentTimeMillis(),
                                 MimeUtil.forName(name), null);
-                        startActivityForResult(viewerIntent(placeholder, placeholder.mimeType, true, true),
-                                REQUEST_VIEWER);
+                        runSimple("Creating file", new TaskBody() {
+                            @Override
+                            public String run() throws Exception {
+                                if (placeholder.fs.exists(placeholder.path)) {
+                                    throw new IOException("A file or folder with that name already exists");
+                                }
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        startActivityForResult(viewerIntent(placeholder,
+                                                placeholder.mimeType, true, true), REQUEST_VIEWER);
+                                    }
+                                });
+                                return null;
+                            }
+                        });
                     }
                 })
                 .setNegativeButton(R.string.action_cancel, null)
@@ -1507,10 +1580,17 @@ public class MainActivity extends Activity {
         }
         long reportedSize = querySize(uri);
         String displayName = queryDisplayName(uri);
-        if (displayName == null || displayName.isEmpty()) {
+        // The name comes from another app.
+        if (!JvmNames.isSafeName(displayName)) {
             displayName = "upload-" + System.currentTimeMillis();
         }
-        final String name = FileOps.uniqueTargetName(targetFs, targetDir, displayName);
+        final String name;
+        try {
+            name = FileOps.uniqueTargetName(targetFs, targetDir, displayName);
+        } catch (IOException e) {
+            showError("Upload failed: " + TransferTask.message(e));
+            return;
+        }
         final long size = reportedSize;
         beginTransfer(R.string.transfer_uploading, displayName,
                 locationOf(targetFs, JvmNames.join(targetDir, name)), 1);
@@ -1547,13 +1627,13 @@ public class MainActivity extends Activity {
             @Override
             protected void done(Long result, Exception failure) {
                 transferPanel.hide();
-                if (failure != null) {
-                    showError("Upload failed: " + TransferTask.message(failure));
-                    return;
-                }
                 if (cancelled) {
                     showMessage(getString(R.string.transfer_cancelled));
                     refresh();
+                    return;
+                }
+                if (failure != null) {
+                    showError("Upload failed: " + TransferTask.message(failure));
                     return;
                 }
                 showMessage(getString(R.string.snackbar_one_to, name,
@@ -1631,7 +1711,7 @@ public class MainActivity extends Activity {
                 .setPositiveButton(R.string.action_go, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        String path = JvmNames.normalize(input.getText().toString());
+                        String path = JvmNames.normalize(input.getText().toString().trim());
                         switchTo(currentFs, path, true);
                     }
                 })
@@ -1726,6 +1806,15 @@ public class MainActivity extends Activity {
         MenuItem upload = menu.findItem(R.id.menu_upload);
         if (upload != null) {
             upload.setVisible(currentFs == null || !currentFs.isRemote());
+        }
+        for (int id : new int[]{R.id.menu_new_folder, R.id.menu_new_file}) {
+            MenuItem create = menu.findItem(id);
+            if (create != null) {
+                create.setVisible(!(currentFs instanceof ReadOnlyFileSystem));
+            }
+        }
+        if (paste != null) {
+            paste.setVisible(!(currentFs instanceof ReadOnlyFileSystem));
         }
         MenuItem hidden = menu.findItem(R.id.menu_hidden);
         if (hidden != null) {

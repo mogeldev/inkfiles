@@ -55,6 +55,9 @@ public interface FileSystem {
      */
     List<Entry> list(String path, boolean includeHidden) throws IOException;
 
+    /** Every child, hidden ones too, and an error rather than a silent gap. What a copy reads. */
+    List<Entry> listAll(String path) throws IOException;
+
     Entry stat(String path) throws IOException;
 
     boolean exists(String path) throws IOException;
@@ -72,7 +75,19 @@ public interface FileSystem {
 
     boolean delete(String path) throws IOException;
 
+    /** Renames within the folder. Never replaces an existing entry. */
     boolean rename(String path, String newName) throws IOException;
+
+    /**
+     * Moves to {@code targetPath} of {@code target} without transferring the bytes, never
+     * replacing an existing entry.
+     *
+     * @return false when this pair cannot do that, so the caller has to copy and delete
+     */
+    boolean moveTo(String path, FileSystem target, String targetPath) throws IOException;
+
+    /** Writes a whole file, keeping the old content until the new one is complete. */
+    void replace(String path, byte[] data) throws IOException;
 
     /** Free bytes, or -1 when unknown. */
     long getFreeSpace();

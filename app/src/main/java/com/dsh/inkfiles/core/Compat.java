@@ -1,10 +1,7 @@
 package com.dsh.inkfiles.core;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.Locale;
@@ -60,14 +57,6 @@ public final class Compat {
         }
     }
 
-    public static String decodeComponent(String path) {
-        try {
-            return java.net.URLDecoder.decode(path, "UTF-8");
-        } catch (Exception e) {
-            return path;
-        }
-    }
-
     /** Moves a file path into a temp directory with a sane suffix for the viewer. */
     public static File tempFile(File dir, String prefix, String extension) throws IOException {
         String suffix = extension == null || extension.isEmpty() ? ".tmp" : "." + extension;
@@ -76,43 +65,6 @@ public final class Compat {
 
     public static String toLowerCase(String value) {
         return value == null ? "" : value.toLowerCase(Locale.US);
-    }
-
-    /** Copies between local files without loading them into memory. */
-    public static void copyFile(File from, File to) throws IOException {
-        InputStream in = new FileInputStream(from);
-        try {
-            OutputStream out = new java.io.FileOutputStream(to);
-            try {
-                drain(in, out);
-            } finally {
-                closeQuietly(out);
-            }
-        } finally {
-            closeQuietly(in);
-        }
-    }
-
-    public static long drain(InputStream in, OutputStream out) throws IOException {
-        byte[] buffer = new byte[64 * 1024];
-        long total = 0;
-        int read;
-        while ((read = in.read(buffer)) != -1) {
-            out.write(buffer, 0, read);
-            total += read;
-        }
-        out.flush();
-        return total;
-    }
-
-    public static void closeQuietly(java.io.Closeable closeable) {
-        if (closeable != null) {
-            try {
-                closeable.close();
-            } catch (IOException ignored) {
-                // nothing useful to do
-            }
-        }
     }
 
     public static String extensionOf(String name) {

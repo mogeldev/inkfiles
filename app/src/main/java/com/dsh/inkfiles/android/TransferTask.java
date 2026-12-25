@@ -57,6 +57,13 @@ public class TransferTask {
             final String name = entry.name;
             final int index = i;
             try {
+                // Moving something into the folder it is already in changes nothing.
+                String parent = JvmNames.parent(entry.path);
+                if (move && FileOps.isSameOrInside(sourceFs, parent, targetFs, targetDir)
+                        && FileOps.isSameOrInside(targetFs, targetDir, sourceFs, parent)) {
+                    result.succeeded++;
+                    continue;
+                }
                 if (sourceFs == targetFs && isSameParent(entry.path, targetDir) && !move && exists(targetFs, JvmNames.join(targetDir, name)) && !overwrite) {
                     throw new IOException("Already exists");
                 }

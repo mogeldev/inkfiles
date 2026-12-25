@@ -159,14 +159,4 @@ public final class StorageUtil {
         }
     }
 
-    public static String describeVolumes(Context context) {
-        StringBuilder sb = new StringBuilder();
-        for (FileSystem fs : localVolumes(context)) {
-            long[] space = space(((LocalFileSystem) fs).getRoot().getAbsolutePath());
-            sb.append(fs.getLabel()).append(": ")
-                    .append(((LocalFileSystem) fs).getRoot().getAbsolutePath())
-                    .append(" (").append(com.dsh.inkfiles.core.Format.bytes(space[0])).append(" free)");
-        }
-        return sb.toString();
-    }
 }

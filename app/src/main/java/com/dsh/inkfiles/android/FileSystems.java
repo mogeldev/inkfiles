@@ -1,16 +1,12 @@
 package com.dsh.inkfiles.android;
 
-import android.content.Context;
-
-import com.dsh.inkfiles.core.Compat;
 import com.dsh.inkfiles.data.ServerConfig;
 import com.dsh.inkfiles.data.ServerStore;
 import com.dsh.inkfiles.fs.FileSystem;
-import com.dsh.inkfiles.fs.LocalFileSystem;
+import com.dsh.inkfiles.fs.ReadOnlyFileSystem;
 import com.dsh.inkfiles.fs.SmbFileSystem;
 import com.dsh.inkfiles.fs.WebDavFileSystem;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.Locale;
 
@@ -28,8 +24,14 @@ public final class FileSystems {
     private FileSystems() {
     }
 
-    /** The back end a saved connection describes. */
+    /** The back end a saved connection describes, as the browser and the viewer use it. */
     public static FileSystem forRemote(ServerConfig config, ServerStore store) throws IOException {
+        FileSystem fs = connect(config, store);
+        return config.readOnly ? new ReadOnlyFileSystem(fs) : fs;
+    }
+
+    /** The same without the read-only guard, for the connection test, which only reads. */
+    public static FileSystem connect(ServerConfig config, ServerStore store) throws IOException {
         if (config.isSmb()) {
             return new SmbFileSystem(config.displayName(), config.host, config.port, config.share,
                     config.domain, config.anonymous ? null : config.username,
@@ -69,41 +71,12 @@ public final class FileSystems {
         return forRemote(fallback, store);
     }
 
-    /** Wrap an absolute local path drawn from one of the browsable volumes. */
-    public static FileSystem forLocalFile(File file) {
-        return new LocalFileSystem(file.getParentFile() == null ? file : file.getParentFile(),
-                "Local", "storage");
-    }
-
-    public static FileSystem forLocalRoot(Context context, File root) {
-        return new LocalFileSystem(root, "Local", "storage");
-    }
-
-    /** The volume that contains {@code file}, falling back to its parent directory. */
-    public static LocalFileSystem volumeFor(Context context, File file) {
-        for (FileSystem fs : StorageUtil.localVolumes(context)) {
-            LocalFileSystem local = (LocalFileSystem) fs;
-            String root = local.getRoot().getAbsolutePath();
-            if (file.getAbsolutePath().startsWith(root)) {
-                return local;
-            }
-        }
-        return new LocalFileSystem(file.getParentFile(), "Local", "storage");
-    }
-
     /** The kind of back end in words, as the Details dialog shows it. */
     public static String describe(FileSystem fs) {
-        if (fs instanceof SmbFileSystem) {
+        if (fs.isRemote() && fs.getReference().startsWith("smb:")) {
             return "SMB";
         }
         return fs.isRemote() ? "WebDAV" : "local storage";
     }
 
-    public static String displayPath(FileSystem fs, String path) {
-        return fs.getDisplayRoot() + ("/".equals(path) ? "" : path);
-    }
-
-    public static boolean isAndroid() {
-        return Compat.sdkInt() > 0;
-    }
 }

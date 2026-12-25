@@ -158,14 +158,16 @@ The file contains the passwords in plain text, as the app stores them internally
 
 - Passwords are stored unencrypted in the app's private storage. Android 4.4 provides no
   keystore-based encryption for apps. Android backup is disabled for the app.
-- HTTPS certificates are checked against the device's trusted certificates. The host name in the
-  certificate is not checked, so a NAS can be reached by its IP address.
+- HTTPS certificates are checked against the device's trusted certificates and must name the
+  server. To reach a server by an IP address its certificate does not list, enable *Accept
+  self-signed certificates* for it, which turns off certificate checking for that server.
 - Protocols: WebDAV and SMB only. No FTP, SFTP or OAuth logins.
 - SMB transfers reach about 2 MB/s on the test device; this is the limit of its Wi-Fi.
 - IPv6 addresses cannot be entered as SMB server.
 - Each WebDAV request uses a new connection (no keep-alive).
 - Copies from WebDAV to WebDAV (same or different server) are buffered in memory and fail for
-  files larger than 8 MB. All other combinations are streamed without a size limit.
+  files larger than 48 MB, or less on a device with little memory. Moves within one server are
+  done by the server. All other combinations are streamed without a size limit.
 - Zip archives can be created but not opened.
 - Tested on one Android 4.4 device only. With target API 19, newer Android versions run the app
   in compatibility mode; this has not been tested.

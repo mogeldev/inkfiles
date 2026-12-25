@@ -24,9 +24,6 @@ import java.util.Locale;
  */
 public class WebDavFileSystem implements FileSystem {
 
-    /** Refuse to buffer more than this in memory when the UI needs a whole file. */
-    public static final long MAX_IN_MEMORY = 48L * 1024L * 1024L;
-
     private final String label;
     private final String displayRoot;
     private final DavClient client;
@@ -157,6 +154,15 @@ public class WebDavFileSystem implements FileSystem {
 
     @Override
     public List<Entry> list(String path, boolean includeHidden) throws IOException {
+        return list(path, includeHidden, false);
+    }
+
+    @Override
+    public List<Entry> listAll(String path) throws IOException {
+        return list(path, true, true);
+    }
+
+    private List<Entry> list(String path, boolean includeHidden, boolean strict) throws IOException {
         String requested = normalize(path);
         byte[] xml = client.propFind(requested, "1");
         String basePath = PathUtil.pathOfUrl(client.getBaseUrl());
@@ -169,11 +175,11 @@ public class WebDavFileSystem implements FileSystem {
         }
         List<Entry> out = new ArrayList<>();
         for (DavParser.Resource resource : resources) {
-            if (resource.status >= 400) {
-                continue;
-            }
             String relative = PathUtil.relative(resource.href, basePath);
-            if (relative == null) {
+            if (resource.status >= 400 || relative == null) {
+                if (strict) {
+                    throw new IOException("The server would not describe " + resource.href);
+                }
                 continue;
             }
             relative = normalize(relative);
@@ -181,8 +187,11 @@ public class WebDavFileSystem implements FileSystem {
                 continue; // the requested collection itself
             }
             String name = resource.displayName;
-            if (name == null || name.trim().isEmpty() || name.contains("/")) {
-                name = JvmNames.name(relative);
+            String fromHref = JvmNames.name(relative);
+            // The href keeps spaces at the ends, which the XML text of displayname loses.
+            if (name == null || name.trim().isEmpty() || name.contains("/")
+                    || name.trim().equals(fromHref.trim())) {
+                name = fromHref;
             } else {
                 name = name.trim();
             }
@@ -256,16 +265,6 @@ public class WebDavFileSystem implements FileSystem {
     public InputStream openInput(String path) throws IOException {
         byte[] data = client.getBytes(normalize(path));
         return new java.io.ByteArrayInputStream(data);
-    }
-
-    /** Downloads to a local file and returns the byte count; used by the viewer. */
-    public long downloadTo(String path, OutputStream sink, TransferListener listener) throws IOException {
-        long[] transferred = new long[1];
-        client.getTo(normalize(path), sink, (done, total) -> {
-            transferred[0] = done;
-            return listener == null || listener.onProgress(done, total);
-        });
-        return transferred[0];
     }
 
     @Override
@@ -348,8 +347,23 @@ public class WebDavFileSystem implements FileSystem {
         if (to.equals(from)) {
             return true;
         }
-        client.move(from, to, true);
+        client.move(from, to, false);
         return true;
+    }
+
+    @Override
+    public boolean moveTo(String path, FileSystem target, String targetPath) throws IOException {
+        if (!(target instanceof WebDavFileSystem) || !getReference().equals(target.getReference())) {
+            return false;
+        }
+        client.move(normalize(path), normalize(targetPath), false);
+        return true;
+    }
+
+    @Override
+    public void replace(String path, byte[] data) throws IOException {
+        // A PUT replaces the resource only once the server has all of it.
+        client.put(normalize(path), data, MimeUtil.forName(JvmNames.name(path)));
     }
 
     @Override

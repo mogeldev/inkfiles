@@ -106,6 +106,47 @@ public class LocalFileSystem implements FileSystem, FileSystem.StreamTarget {
         return out;
     }
 
+    @Override
+    public List<Entry> listAll(String path) throws IOException {
+        return list(path, true);
+    }
+
+    @Override
+    public boolean moveTo(String path, FileSystem target, String targetPath) throws IOException {
+        if (!(target instanceof LocalFileSystem)) {
+            return false;
+        }
+        File to = ((LocalFileSystem) target).toFile(targetPath);
+        // renameTo fails between two volumes, which is when the caller copies instead.
+        return !to.exists() && toFile(path).renameTo(to);
+    }
+
+    @Override
+    public void replace(String path, byte[] data) throws IOException {
+        File target = toFile(path);
+        File temp = File.createTempFile(".save", ".tmp", target.getParentFile());
+        boolean written = false;
+        try {
+            FileOutputStream out = new FileOutputStream(temp);
+            try {
+                out.write(data);
+                out.getFD().sync();
+            } finally {
+                out.close();
+            }
+            written = true;
+        } finally {
+            if (!written) {
+                temp.delete();
+            }
+        }
+        // The second attempt is for platforms whose rename will not replace a file.
+        if (!temp.renameTo(target) && !(target.delete() && temp.renameTo(target))) {
+            throw new IOException("Cannot replace " + target.getName()
+                    + "; the new content is in " + temp.getName());
+        }
+    }
+
     private boolean isHidden(File file) {
         String name = file.getName();
         for (String hidden : HIDDEN) {
@@ -160,10 +201,15 @@ public class LocalFileSystem implements FileSystem, FileSystem.StreamTarget {
     public boolean writeFile(String path, InputStream source, long length, TransferListener listener)
             throws IOException {
         OutputStream out = openOutput(path, length);
+        boolean complete = false;
         try {
             copy(source, out, length, listener);
+            complete = true;
         } finally {
             out.close();
+            if (!complete) {
+                toFile(path).delete(); // a partial file would look like a finished one
+            }
         }
         return true;
     }

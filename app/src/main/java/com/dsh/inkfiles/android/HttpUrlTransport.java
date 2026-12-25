@@ -1,7 +1,6 @@
 package com.dsh.inkfiles.android;
 
 import com.dsh.inkfiles.dav.DavClient;
-import com.dsh.inkfiles.dav.SslCompat;
 import com.dsh.inkfiles.dav.Transport;
 
 import java.io.ByteArrayOutputStream;
@@ -15,8 +14,8 @@ import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
 /**
- * {@link Transport} on top of {@code HttpURLConnection}: present on every Android version
- * and the only HTTP client this app needs, which keeps the APK free of extra libraries.
+ * {@link Transport} on top of {@code HttpURLConnection}, used for plain {@code http://}.
+ * HTTPS goes through {@code BcTlsTransport}.
  */
 public class HttpUrlTransport implements Transport {
 
@@ -47,15 +46,6 @@ public class HttpUrlTransport implements Transport {
     @Override
     public boolean isLegacyTls() {
         return legacyTls;
-    }
-
-    /**
-     * Which TLS plan this transport offers. The default is deliberately the pinned TLS 1.2
-     * one: it is what current servers speak, and pinning is what makes JSSE report the
-     * server's real alert instead of the old SSLv23 shim's "unsupported protocol".
-     */
-    SslCompat.Mode tlsMode() {
-        return legacyTls ? SslCompat.Mode.LEGACY : SslCompat.Mode.TLS12;
     }
 
     /** Streams a request body, reporting progress and honouring cancellation. */
@@ -93,31 +83,6 @@ public class HttpUrlTransport implements Transport {
         connection.setRequestProperty("Accept", "*/*");
         if (authorization != null) {
             connection.setRequestProperty("Authorization", authorization);
-        }
-        if (connection instanceof javax.net.ssl.HttpsURLConnection) {
-            javax.net.ssl.HttpsURLConnection https = (javax.net.ssl.HttpsURLConnection) connection;
-            SslCompat.Mode mode = tlsMode();
-            SslCompat.apply(https, allowSelfSigned, mode);
-            // Bind the socket factory to this host so the ClientHello carries the SNI
-            // server_name. Name-based reverse proxies need it to choose the certificate.
-            try {
-                URL target = new URL(url);
-                int port = target.getPort() > 0 ? target.getPort()
-                        : ("https".equalsIgnoreCase(target.getProtocol()) ? 443 : 80);
-                javax.net.ssl.SSLSocketFactory factory =
-                        SslCompat.forHost(target.getHost(), port, allowSelfSigned, mode);
-                if (factory != null) {
-                    https.setSSLSocketFactory(factory);
-                }
-            } catch (Throwable ignored) {
-                // the shared factory from apply() is already installed
-            }
-            https.setHostnameVerifier(new javax.net.ssl.HostnameVerifier() {
-                @Override
-                public boolean verify(String hostname, javax.net.ssl.SSLSession session) {
-                    return true; // record the verdict ourselves, then report it to the user
-                }
-            });
         }
         return new UrlCall(connection);
     }
@@ -220,33 +185,7 @@ public class HttpUrlTransport implements Transport {
             connection.setConnectTimeout(connectTimeout);
             connection.setReadTimeout(readTimeout);
             applyHeaders();
-            int status;
-            try {
-                status = connection.getResponseCode();
-            } catch (IOException e) {
-                // The handshake happens here, on the first real I/O. Recording the settings
-                // that were in force turns "the handshake failed" into something the user can
-                // act on when the failure is reported back.
-                if (connection instanceof javax.net.ssl.HttpsURLConnection) {
-                    try {
-                        SslCompat.noteHandshakeFailure(tlsMode(), e);
-                    } catch (Throwable ignored) {
-                        // diagnostics must never mask the real failure
-                    }
-                }
-                throw e;
-            }
-            // The handshake is definitely finished now, so record what it negotiated. This is
-            // what makes a phone-side failure diagnosable from the device itself.
-            if (connection instanceof javax.net.ssl.HttpsURLConnection) {
-                try {
-                    SslCompat.capture((javax.net.ssl.HttpsURLConnection) connection,
-                            connection.getURL().getHost(), true);
-                } catch (Throwable ignored) {
-                    // never let diagnostics break a request
-                }
-            }
-            return status;
+            return connection.getResponseCode();
         }
 
         @Override
@@ -336,6 +275,10 @@ public class HttpUrlTransport implements Transport {
                     }
                 }
                 sink.flush();
+                // total is the length on the wire, so it only compares when nothing was unzipped.
+                if (total > 0 && done < total && contentEncoding() == null) {
+                    throw new IOException("The connection ended before the whole file had arrived");
+                }
                 if (progress != null) {
                     progress.onProgress(done, total);
                 }
