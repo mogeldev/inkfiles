@@ -24,9 +24,9 @@
     <div class="wrap">
       <h1>Download</h1>
       <p class="lede">
-        One APK. Take the release build unless you are testing, and stay with the one you
-        picked: Android refuses to install an update signed with a different key. This is
-        version 1.0.
+        This is version 1.1, published as a debug build only. It does not install over 1.0:
+        Android refuses an update signed with a different key. Export your connections,
+        uninstall 1.0, install, then import.
       </p>
       <div class="table-wrap">
         <table>
@@ -35,24 +35,17 @@
           </thead>
           <tbody>
             <tr>
-              <td><code>inkfiles-release.apk</code></td>
-              <td>1,292&nbsp;KiB</td>
-              <td>the project's own key</td>
-              <td>normal use; updates install over it</td>
-            </tr>
-            <tr>
               <td><code>inkfiles-debug.apk</code></td>
-              <td>1,296&nbsp;KiB</td>
+              <td>1,299&nbsp;KiB</td>
               <td>the public Android debug key</td>
-              <td>testing only; never distribute it</td>
+              <td>testing; the only build of 1.1</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p class="note">
-        Both are built from the same source. The debug key is published with the Android SDK,
-        so anyone could sign an update for this app with it &mdash; that is why the release key
-        exists.
+        The debug key is published with the Android SDK, so anyone could sign an update for
+        this app with it. Install it only from the release page.
       </p>
     </div>
   </section>
@@ -67,7 +60,7 @@
         <li><b>Add your server.</b> Tap <em>Add server</em> at the bottom of the location list, enter the WebDAV address, press <em>Test</em>, save.</li>
       </ol>
       <p>With a cable, an upgrade in place is:</p>
-<pre><code>adb install -r inkfiles-release.apk</code></pre>
+<pre><code>adb install -r inkfiles-debug.apk</code></pre>
       <p class="note">
         <b>Test</b> requests the server's capabilities and the root listing, so a wrong address,
         a wrong password or a TLS problem is reported before anything is saved.
@@ -98,11 +91,8 @@
         SHA-256 of the current build. They change with every build, so a mismatch means a
         different build, not necessarily a bad one.
       </p>
-<pre><code><span class="c">release</span>
-BBE3618F9F3ECC6CC093000CF093132785F28E7191E4CBA3F302AB857475D0D6
-
-<span class="c">debug</span>
-36EF407F5F7FC3A60D232DFBA2E1DB755264F9E2A6B6B0204B2C2E3479445182</code></pre>
+<pre><code><span class="c">debug</span>
+7099A2C87DE2212509B298AEB802990A6CD47CDF50E6F90646A25E4D13BB9C29</code></pre>
     </div>
   </section>
 

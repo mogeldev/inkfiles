@@ -7,12 +7,15 @@ ghosting.
 
 Download: the APK (about 1.3 MB) is attached to the [latest release](../../releases/latest).
 
+Version 1.1 is published as a debug build only (`inkfiles-debug.apk`, signed with the public Android
+debug key). It does not install over 1.0: run *Export connections* first, then uninstall.
+
 ## Installation
 
 1. Copy the APK to the device or download it there.
 2. Allow installation from unknown sources and open the file.
 
-Alternatively: `adb install -r inkfiles-release.apk`.
+Alternatively: `adb install -r inkfiles-debug.apk`.
 
 A self-built APK is signed with a different key than the release. Android does not install one
 over the other (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`); uninstall the app first.
