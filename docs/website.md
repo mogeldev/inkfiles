@@ -1,16 +1,16 @@
 # Website
 
-`site/` contains a static website with two pages (`index.html`, `download.html`), one stylesheet
-and four screenshots.
+`site/` contains a static website with two pages (`index.html`, `download.html`) and one
+stylesheet. It currently has no screenshots.
 
 - No JavaScript, web fonts, frameworks or external requests.
-- The screenshots are greyscale PNGs taken on the target device; they are the only binary files.
 - The logo is the geometry of the launcher icon built from boxes. The favicon is an inline SVG.
 - The design is monochrome, like the app.
 
 ## Screenshots
 
-Taken with `adb shell screencap`, then rotated, scaled to half size and converted to greyscale:
+Use a demo server and demo files: the checks below cannot read text in images. Take them with
+`adb shell screencap`, then rotate, scale to half size and convert to greyscale:
 
 ```bat
 ffmpeg -i shot.png -vf "transpose=1,scale=702:936,format=gray" site\assets\shot-name.png
