@@ -121,3 +121,9 @@ This creates a debug APK in `dist\`; `build-app.cmd release` needs a signing key
 
 Made by mogeldev. Includes BouncyCastle 1.60 (TLS), jcifs-ng 2.1.10 reduced for Android (LGPL 2.1,
 source in `third_party/`) and slf4j 1.7.36 (MIT).
+
+## License
+
+The code written for this project is under the [MIT License](LICENSE). The third-party code keeps its own
+license: jcifs-ng in `third_party/jcifs-ng/` stays under the [LGPL 2.1](third_party/jcifs-ng/LICENSE),
+including the changes made to it here. BouncyCastle and slf4j also stay under their own licenses.
