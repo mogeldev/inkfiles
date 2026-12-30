@@ -24,9 +24,9 @@
     <div class="wrap">
       <h1>Download</h1>
       <p class="lede">
-        This is version 1.1, published as a debug build only. It does not install over 1.0:
-        Android refuses an update signed with a different key. Export your connections,
-        uninstall 1.0, install, then import.
+        This is version 1.1.1, the first one signed with a release key. It does not install over
+        1.1 or older: Android refuses an update signed with a different key. Export your
+        connections, uninstall the old version, install, then import.
       </p>
       <div class="table-wrap">
         <table>
@@ -35,17 +35,17 @@
           </thead>
           <tbody>
             <tr>
-              <td><code>inkfiles-debug.apk</code></td>
-              <td>1,299&nbsp;KiB</td>
-              <td>the public Android debug key</td>
-              <td>testing; the only build of 1.1</td>
+              <td><code>inkfiles-1.1.1.apk</code></td>
+              <td>1,295&nbsp;KiB</td>
+              <td>the private release key</td>
+              <td>everyday use</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p class="note">
-        The debug key is published with the Android SDK, so anyone could sign an update for
-        this app with it. Install it only from the release page.
+        Install it only from the release page. The release notes list the fingerprint of the
+        signing certificate.
       </p>
     </div>
   </section>
@@ -60,7 +60,7 @@
         <li><b>Add your server.</b> Tap <em>Add server</em> at the bottom of the location list, enter the WebDAV address, press <em>Test</em>, save.</li>
       </ol>
       <p>With a cable, an upgrade in place is:</p>
-<pre><code>adb install -r inkfiles-debug.apk</code></pre>
+<pre><code>adb install -r inkfiles-1.1.1.apk</code></pre>
       <p class="note">
         <b>Test</b> requests the server's capabilities and the root listing, so a wrong address,
         a wrong password or a TLS problem is reported before anything is saved.

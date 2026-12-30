@@ -8,10 +8,10 @@ between local storage, WebDAV servers and SMB shares.
 ## Install
 
 Get the APK (about 1.3 MB) from the [latest release](../../releases/latest), allow installation from
-unknown sources and open it, or run `adb install -r inkfiles-debug.apk`.
+unknown sources and open it, or run `adb install -r inkfiles-1.1.1.apk`.
 
-Version 1.1 is a debug build only, signed with the public Android debug key. Android does not
-install an APK over one signed with a different key (this also applies to self-built APKs): run
+Since version 1.1.1 the APK is signed with a private release key. Android does not install an APK
+over one signed with a different key (version 1.1 and older, and self-built APKs): run
 *Export connections*, uninstall, install, then *Import connections*.
 
 Coming from **WebDAV Files** (the old name): Inkfiles installs as a separate app. Export the

@@ -19,8 +19,8 @@ android {
         applicationId 'com.dsh.inkfiles'
         minSdk 19          // Android 4.4.2 KitKat
         targetSdk 19       // legacy behaviour, as this app is built for KitKat hardware
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.1.1'
     }
 
     compileOptions {
