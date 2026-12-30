@@ -17,8 +17,9 @@ if not exist "%JDKDIR%" mkdir "%JDKDIR%"
 rem Windows tar silently drops entries of the Adoptium archive, so use PowerShell here.
 powershell -NoProfile -Command "Expand-Archive -LiteralPath '%ZIP%' -DestinationPath '%JDKDIR%' -Force" || exit /b 1
 for /d %%d in ("%JDKDIR%\jdk-17*") do (
-  for %%f in ("%%d\*") do move "%%f" "%JDKDIR%\" >nul
-  rmdir /s /q "%%d"
+  rem A plain "for" lists files only and would leave bin\ and lib\ behind.
+  for /f "delims=" %%f in ('dir /b /a "%%d"') do move "%%d\%%f" "%JDKDIR%\" >nul || exit /b 1
+  rmdir "%%d"
 )
 if exist "%JDKDIR%\bin\java.exe" (echo OK jdk17) else (echo MISSING jdk17 & exit /b 1)
 "%JDKDIR%\bin\java.exe" -version

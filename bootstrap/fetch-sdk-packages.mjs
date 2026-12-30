@@ -117,7 +117,8 @@ function flattenIfNeeded(dest, pkg) {
   if (entries.length !== 1) return;
   const inner = path.join(dest, entries[0]);
   if (!fs.statSync(inner).isDirectory()) return;
-  const marker = pkg.startsWith('platforms;') ? 'android.jar' : null;
+  const markers = { platforms: 'android.jar', 'build-tools': 'aapt2.exe', 'platform-tools': 'adb.exe' };
+  const marker = markers[pkg.split(';')[0]];
   if (marker && fs.existsSync(path.join(inner, marker))) {
     for (const f of fs.readdirSync(inner)) {
       fs.renameSync(path.join(inner, f), path.join(dest, f));
