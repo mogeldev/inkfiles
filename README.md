@@ -1,5 +1,7 @@
 # Inkfiles
 
+[![Build Status](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
+
 File manager for Android 4.4 (API 19) and newer, designed for e-paper readers. It copies files
 between local storage, WebDAV servers and SMB shares.
 
